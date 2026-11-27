@@ -2,6 +2,19 @@
 
 import re
 
+# Type PostgreSQL de la colonne typée `<col>` en bronze ; la valeur d'origine est dans `<col>_raw`.
+BRONZE_TYPED_COLUMN: dict[str, str] = {
+    "IDENTIFIER": "TEXT",
+    "TEXT": "TEXT",
+    "CATEGORY": "TEXT",
+    "NUMBER": "DOUBLE PRECISION",
+    "INTEGER": "BIGINT",
+    "BINARY": "BOOLEAN",
+    "DATE": "DATE",
+    "TIME": "TIME",
+    "TIMESTAMPTZ": "TIMESTAMPTZ",
+}
+
 _VARCHAR = r"VARCHAR\(\d+\)"
 _NUMERIC = r"NUMERIC(\(\d+(,\s*\d+)?\))?"
 

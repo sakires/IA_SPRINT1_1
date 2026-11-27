@@ -28,7 +28,7 @@ class Settings:
         if missing:
             raise ValueError(f"variables manquantes dans {env_file}: {', '.join(missing)}")
         return cls(
-            host=os.getenv("DB_HOST", "localhost"),
+            host=os.getenv("DB_HOST", "127.0.0.1"),
             port=int(os.getenv("DB_PORT", "5432")),
             name=os.environ["DB_NAME"],
             user=os.environ["DB_USER"],
