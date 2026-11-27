@@ -1,0 +1,51 @@
+{
+  "batch_id": "e7be8b8e-1c2c-48ab-9d94-e53c71a80f44",
+  "batches_that_inserted_these_rows": [
+    "e7be8b8e-1c2c-48ab-9d94-e53c71a80f44"
+  ],
+  "source": {
+    "file": "Datas/machine.sql",
+    "format": "SQL",
+    "sha256": "c2f4bddf7b7ec87a5f261d4fd2bca822e10816c48737707fd420a546db774d0f",
+    "table": "maintenance"
+  },
+  "contract": {
+    "file": "config/bronze/maintenance.yml",
+    "sha256": "6504205f570bd4ae06dfe2be5696ec713d7c4bb9634c0edc03b87261f09d2c5a",
+    "version": "1.0.0"
+  },
+  "ingested_at": "2026-11-27T15:16:44.870782+00:00",
+  "rows": {
+    "read": 115,
+    "inserted": 115,
+    "in_bronze": 115
+  },
+  "columns_received": [
+    "maintenance_id",
+    "machine_code",
+    "maintenance_at",
+    "maintenance_type",
+    "action_type",
+    "component",
+    "description",
+    "related_incident_id",
+    "duration_hours"
+  ],
+  "row_checksum": {
+    "rule": "v1",
+    "fields": [
+      "maintenance_id",
+      "machine_code",
+      "maintenance_at",
+      "maintenance_type",
+      "action_type",
+      "component",
+      "description",
+      "related_incident_id",
+      "duration_hours"
+    ],
+    "fields_hashed_before": [],
+    "technical_fields_included": false
+  },
+  "replay": "uv run indusense bronze load --only maintenance --force"
+}

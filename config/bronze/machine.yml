@@ -1,0 +1,71 @@
+version: 1.0.0
+kind: BRONZE
+timezone: UTC
+description: Referentiel des machines, extrait du dump PostgreSQL machine.sql.
+
+source:
+  path: Datas/machine.sql
+  format: SQL
+  encoding: utf-8
+  table: machine
+
+target:
+  schema: bronze
+  table: machine
+  natural_key: [machine_code]
+
+max_cast_error_ratio: 0.0
+expected_rows: 15  # volume annonce par la consigne 01
+
+# Aucune colonne sensible : referentiel machines.
+columns:
+  - source_name: machine_code
+    target_name: machine_code
+    type: IDENTIFIER
+    silver_type: VARCHAR(16)
+    nullable: false
+    description: Code unique de la machine (MACH-01...).
+  - source_name: commissioning_date
+    target_name: commissioning_date
+    type: DATE
+    silver_type: DATE
+    nullable: false
+    description: Date de mise en service.
+  - source_name: max_daily_capacity
+    target_name: max_daily_capacity
+    type: INTEGER
+    unit: PIECE_PER_DAY
+    silver_type: INTEGER
+    nullable: false
+    description: Capacite maximale declaree, en pieces par jour.
+  - source_name: max_hourly_capacity_pieces
+    target_name: max_hourly_capacity_pieces
+    type: INTEGER
+    unit: PIECE_PER_HOUR
+    silver_type: INTEGER
+    nullable: false
+    description: Capacite maximale declaree, en pieces par heure.
+  - source_name: model
+    target_name: model
+    type: CATEGORY
+    silver_type: VARCHAR(32)
+    nullable: false
+  - source_name: production_line
+    target_name: production_line
+    type: CATEGORY
+    silver_type: VARCHAR(16)
+    nullable: false
+  - source_name: location
+    target_name: location
+    type: CATEGORY
+    silver_type: VARCHAR(16)
+    nullable: false
+    description: Atelier d'implantation.
+  - source_name: criticality
+    target_name: criticality
+    type: CATEGORY
+    silver_type: VARCHAR(8)
+    nullable: false
+    description: LOW, MEDIUM ou HIGH.
+
+derived_columns: []

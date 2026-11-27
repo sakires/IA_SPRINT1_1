@@ -12,3 +12,7 @@ wheels/
 # Claude Code
 .claude/
 
+
+# Secrets et donnees sources (donnees personnelles)
+.env
+Datas/

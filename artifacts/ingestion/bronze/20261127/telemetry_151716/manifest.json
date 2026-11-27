@@ -1,0 +1,47 @@
+{
+  "batch_id": "0971db17-f753-404c-8ca2-fe943350729c",
+  "batches_that_inserted_these_rows": [
+    "0971db17-f753-404c-8ca2-fe943350729c"
+  ],
+  "source": {
+    "file": "Datas/telemetry.csv",
+    "format": "CSV",
+    "sha256": "8049c9a772717be2865fdedf435e3412e517048203487b9fb90ec5ef7c987731",
+    "table": null
+  },
+  "contract": {
+    "file": "config/bronze/telemetry.yml",
+    "sha256": "e8179a9240fbf937035d555dae8d826c876031917fb4b98f4d7ca185645a04e6",
+    "version": "1.0.0"
+  },
+  "ingested_at": "2026-11-27T15:17:16.313882+00:00",
+  "rows": {
+    "read": 135626,
+    "inserted": 135626,
+    "in_bronze": 135626
+  },
+  "columns_received": [
+    "machine_id",
+    "timestamp",
+    "temperature_c",
+    "pressure_bar",
+    "voltage_mean_v",
+    "rotation_mean_rpm",
+    "pieces_produced"
+  ],
+  "row_checksum": {
+    "rule": "v1",
+    "fields": [
+      "machine_id",
+      "timestamp",
+      "temperature_c",
+      "pressure_bar",
+      "voltage_mean_v",
+      "rotation_mean_rpm",
+      "pieces_produced"
+    ],
+    "fields_hashed_before": [],
+    "technical_fields_included": false
+  },
+  "replay": "uv run indusense bronze load --only telemetry --force"
+}

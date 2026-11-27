@@ -1,0 +1,93 @@
+{
+  "batch": {
+    "batch_id": "e7be8b8e-1c2c-48ab-9d94-e53c71a80f44",
+    "source_name": "maintenance.yml",
+    "source_format": "SQL",
+    "target_table": "bronze.maintenance",
+    "source_file": "Datas/machine.sql",
+    "source_hash": "c2f4bddf7b7ec87a5f261d4fd2bca822e10816c48737707fd420a546db774d0f",
+    "config_hash": "6504205f570bd4ae06dfe2be5696ec713d7c4bb9634c0edc03b87261f09d2c5a",
+    "checksum_rule": "v1",
+    "status": "SUCCESS",
+    "started_at": "2026-11-27T15:16:44.828582+00:00",
+    "records_read": 115,
+    "records_inserted": 115,
+    "records_with_cast_errors": 0,
+    "message": null,
+    "completed_at": "2026-11-27T15:16:44.870782+00:00"
+  },
+  "contract": "maintenance.yml",
+  "volumes": {
+    "rows_in_bronze": 115,
+    "expected_rows": 115,
+    "records_read": 115,
+    "records_inserted": 115,
+    "records_with_cast_errors": 0
+  },
+  "duplicates": {
+    "checksums": {
+      "repeated_in_file": 0,
+      "extra_rows_in_file": 0,
+      "shared_with_other_files": 0
+    },
+    "natural_key": {
+      "columns": [
+        "maintenance_id"
+      ],
+      "repeated_keys": 0,
+      "extra_rows": 0,
+      "conflicting_keys": 0,
+      "examples": []
+    }
+  },
+  "transformations": [
+    {
+      "code": "COPY",
+      "layer": "bronze",
+      "target": [
+        "maintenance_id_raw",
+        "machine_code_raw",
+        "maintenance_at_raw",
+        "maintenance_type_raw",
+        "action_type_raw",
+        "component_raw",
+        "description_raw",
+        "related_incident_id_raw",
+        "duration_hours_raw"
+      ],
+      "detail": "valeur d'origine recopiée telle quelle en TEXT (vide CSV -> '', NULL SQL -> NULL)"
+    },
+    {
+      "code": "CAST",
+      "layer": "bronze",
+      "target": [
+        "maintenance_id",
+        "machine_code",
+        "maintenance_at",
+        "maintenance_type",
+        "action_type",
+        "component",
+        "description",
+        "related_incident_id",
+        "duration_hours"
+      ],
+      "detail": "conversion au mieux vers le type déclaré ; échec -> NULL typé + motif dans _cast_errors ; aucune normalisation des textes"
+    },
+    {
+      "code": "LABEL",
+      "layer": "bronze",
+      "target": [
+        "maintenance_at"
+      ],
+      "detail": "horloge UTC déclarée : étiquetée, jamais convertie ; un décalage différent est une erreur de conversion"
+    },
+    {
+      "code": "HASH",
+      "layer": "bronze",
+      "target": [
+        "_row_checksum"
+      ],
+      "detail": "règle v1 : SHA-256 du tableau JSON des champs sources, dans l'ordre du contrat, colonnes sensitive déjà hachées"
+    }
+  ]
+}

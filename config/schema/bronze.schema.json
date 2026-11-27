@@ -1,0 +1,335 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://indusense.local/schema/bronze.schema.json",
+  "title": "Contrat d'ingestion bronze InduSense",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "kind",
+    "timezone",
+    "source",
+    "target",
+    "columns"
+  ],
+  "properties": {
+    "version": {
+      "type": "string",
+      "pattern": "^\\d+\\.\\d+\\.\\d+$"
+    },
+    "kind": {
+      "const": "BRONZE"
+    },
+    "timezone": {
+      "const": "UTC",
+      "description": "Horloge declaree de la source. Etiquetee, jamais convertie (ADR-003)."
+    },
+    "description": {
+      "type": "string"
+    },
+    "source": {
+      "$ref": "#/$defs/source"
+    },
+    "target": {
+      "$ref": "#/$defs/target"
+    },
+    "max_cast_error_ratio": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    },
+    "expected_rows": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Nombre de lignes attendu, s'il est connu (bilan de réception). Un écart est signalé, pas bloquant."
+    },
+    "columns": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/column"
+      }
+    },
+    "derived_columns": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/derived_column"
+      }
+    }
+  },
+  "$defs": {
+    "identifier": {
+      "type": "string",
+      "pattern": "^[a-z_][a-z0-9_]{0,62}$"
+    },
+    "source": {
+      "type": "object",
+      "required": [
+        "path",
+        "format",
+        "encoding"
+      ],
+      "properties": {
+        "path": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Chemin relatif a la racine du projet."
+        },
+        "format": {
+          "enum": [
+            "CSV",
+            "SQL"
+          ]
+        },
+        "encoding": {
+          "type": "string",
+          "minLength": 1
+        },
+        "field_delimiter": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1
+        },
+        "row_delimiter": {
+          "enum": [
+            "\n",
+            "\r\n"
+          ]
+        },
+        "has_header": {
+          "const": true
+        },
+        "table": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "format": {
+                "const": "CSV"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "field_delimiter",
+              "row_delimiter",
+              "has_header"
+            ],
+            "properties": {
+              "path": true,
+              "format": true,
+              "encoding": true,
+              "field_delimiter": true,
+              "row_delimiter": true,
+              "has_header": true
+            },
+            "additionalProperties": false
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "format": {
+                "const": "SQL"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "table"
+            ],
+            "properties": {
+              "path": true,
+              "format": true,
+              "encoding": true,
+              "table": true
+            },
+            "additionalProperties": false
+          }
+        }
+      ]
+    },
+    "target": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema",
+        "table",
+        "natural_key"
+      ],
+      "properties": {
+        "schema": {
+          "const": "bronze"
+        },
+        "table": {
+          "$ref": "#/$defs/identifier"
+        },
+        "natural_key": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/identifier"
+          }
+        }
+      }
+    },
+    "column": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "source_name",
+        "target_name",
+        "type",
+        "silver_type"
+      ],
+      "properties": {
+        "source_name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "target_name": {
+          "$ref": "#/$defs/identifier"
+        },
+        "type": {
+          "enum": [
+            "IDENTIFIER",
+            "TEXT",
+            "CATEGORY",
+            "NUMBER",
+            "INTEGER",
+            "BINARY",
+            "DATE",
+            "TIME",
+            "TIMESTAMPTZ"
+          ]
+        },
+        "silver_type": {
+          "type": "string",
+          "minLength": 1
+        },
+        "unit": {
+          "enum": [
+            "CELSIUS",
+            "BAR",
+            "VOLT",
+            "RPM",
+            "HOUR",
+            "PIECE",
+            "PIECE_PER_DAY",
+            "PIECE_PER_HOUR"
+          ]
+        },
+        "nullable": {
+          "type": "boolean"
+        },
+        "description": {
+          "type": "string"
+        },
+        "sensitive": {
+          "type": "boolean",
+          "default": false,
+          "description": "true : donnee personnelle. La valeur est remplacee par son HMAC-SHA-256 sale (sel lu dans .env, jamais versionne) avant ecriture en base, dans <col>_raw comme dans <col>. Types textuels uniquement."
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "NUMBER"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "unit"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "sensitive": {
+                "const": true
+              }
+            },
+            "required": [
+              "sensitive"
+            ]
+          },
+          "then": {
+            "properties": {
+              "type": {
+                "enum": [
+                  "IDENTIFIER",
+                  "TEXT",
+                  "CATEGORY"
+                ]
+              }
+            }
+          }
+        }
+      ]
+    },
+    "derived_column": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "target_name",
+        "operation",
+        "operate_on_columns",
+        "silver_type"
+      ],
+      "properties": {
+        "target_name": {
+          "$ref": "#/$defs/identifier"
+        },
+        "operation": {
+          "enum": [
+            "MERGE",
+            "NORM",
+            "STD",
+            "ENC",
+            "ANO",
+            "DEL",
+            "IMP",
+            "OUT"
+          ]
+        },
+        "operate_on_columns": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/identifier"
+          }
+        },
+        "silver_type": {
+          "type": "string",
+          "minLength": 1
+        },
+        "description": {
+          "type": "string"
+        }
+      },
+      "if": {
+        "properties": {
+          "operation": {
+            "const": "MERGE"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "operate_on_columns": {
+            "minItems": 2
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,148 @@
+{
+  "batch": {
+    "batch_id": "27f0f324-a1e2-40ef-9537-69cb9a5130af",
+    "source_name": "releves_incidents.yml",
+    "source_format": "CSV",
+    "target_table": "bronze.releves_incidents",
+    "source_file": "Datas/releves_incidents.csv",
+    "source_hash": "6c259e47b2e8c692413d4b6f3aea8b2b6324c59481eae53c17301c7ebdd307b9",
+    "config_hash": "b9b1d6a663e2a965d062e3ff0e3a221a75eb6e9e0da6ce787f9995d668906302",
+    "checksum_rule": "v1",
+    "status": "SUCCESS",
+    "started_at": "2026-11-27T15:22:18.485624+00:00",
+    "records_read": 1245,
+    "records_inserted": 0,
+    "records_with_cast_errors": 0,
+    "message": null,
+    "completed_at": "2026-11-27T15:22:19.118915+00:00"
+  },
+  "contract": "releves_incidents.yml",
+  "volumes": {
+    "rows_in_bronze": 1245,
+    "expected_rows": 1245,
+    "records_read": 1245,
+    "records_inserted": 0,
+    "records_with_cast_errors": 0
+  },
+  "duplicates": {
+    "checksums": {
+      "repeated_in_file": 0,
+      "extra_rows_in_file": 0,
+      "shared_with_other_files": 0
+    },
+    "natural_key": {
+      "columns": [
+        "incident_id"
+      ],
+      "repeated_keys": 0,
+      "extra_rows": 0,
+      "conflicting_keys": 0,
+      "examples": []
+    }
+  },
+  "transformations": [
+    {
+      "code": "COPY",
+      "layer": "bronze",
+      "target": [
+        "incident_id_raw",
+        "date_raw",
+        "time_raw",
+        "operator_name_raw",
+        "machine_id_raw",
+        "severity_raw",
+        "operator_badge_raw",
+        "comment_raw",
+        "shift_raw",
+        "type_surchauffe_raw",
+        "type_baisse_pression_raw",
+        "type_vibration_raw",
+        "type_bruit_mecanique_raw",
+        "type_surconsommation_raw",
+        "type_blocage_mecanique_raw",
+        "type_alarme_capteur_raw",
+        "type_arret_urgence_raw",
+        "type_defaut_qualite_raw"
+      ],
+      "detail": "valeur d'origine recopiée telle quelle en TEXT (vide CSV -> '', NULL SQL -> NULL)"
+    },
+    {
+      "code": "CAST",
+      "layer": "bronze",
+      "target": [
+        "incident_id",
+        "date",
+        "time",
+        "operator_name",
+        "machine_id",
+        "severity",
+        "operator_badge",
+        "comment",
+        "shift",
+        "type_surchauffe",
+        "type_baisse_pression",
+        "type_vibration",
+        "type_bruit_mecanique",
+        "type_surconsommation",
+        "type_blocage_mecanique",
+        "type_alarme_capteur",
+        "type_arret_urgence",
+        "type_defaut_qualite"
+      ],
+      "detail": "conversion au mieux vers le type déclaré ; échec -> NULL typé + motif dans _cast_errors ; aucune normalisation des textes"
+    },
+    {
+      "code": "LABEL",
+      "layer": "bronze",
+      "target": [
+        "time"
+      ],
+      "detail": "horloge UTC déclarée : étiquetée, jamais convertie ; un décalage différent est une erreur de conversion"
+    },
+    {
+      "code": "HASH",
+      "layer": "bronze",
+      "target": [
+        "_row_checksum"
+      ],
+      "detail": "règle v1 : SHA-256 du tableau JSON des champs sources, dans l'ordre du contrat, colonnes sensitive déjà hachées"
+    },
+    {
+      "code": "SENSITIVE",
+      "layer": "bronze",
+      "target": [
+        "operator_name",
+        "operator_badge"
+      ],
+      "detail": "valeur remplacée par son HMAC-SHA-256 salé (sel hors dépôt, stable) avant écriture, dans <col>_raw et <col> ; valeur absente conservée telle quelle"
+    },
+    {
+      "code": "MERGE",
+      "layer": "silver",
+      "target": "date_time",
+      "source": [
+        "date",
+        "time"
+      ],
+      "detail": "Fusion 'date time', horloge UTC declaree, aucune conversion. - déclarée ici, exécutée en silver"
+    },
+    {
+      "code": "DEL",
+      "layer": "silver",
+      "target": "operator_name_deleted",
+      "source": [
+        "operator_name"
+      ],
+      "detail": "Pseudonyme du nom supprime en silver (inutile a la prediction de panne ; le badge pseudonymise suffit). - déclarée ici, exécutée en silver"
+    },
+    {
+      "code": "NORM",
+      "layer": "silver",
+      "target": "comment_norm",
+      "source": [
+        "comment"
+      ],
+      "detail": "Normalisation du commentaire libre (casse, espaces). - déclarée ici, exécutée en silver"
+    }
+  ]
+}

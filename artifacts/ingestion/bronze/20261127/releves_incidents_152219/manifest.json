@@ -1,0 +1,72 @@
+{
+  "batch_id": "27f0f324-a1e2-40ef-9537-69cb9a5130af",
+  "batches_that_inserted_these_rows": [
+    "91ff7390-48c2-4620-9b3f-96035a1a5322"
+  ],
+  "source": {
+    "file": "Datas/releves_incidents.csv",
+    "format": "CSV",
+    "sha256": "6c259e47b2e8c692413d4b6f3aea8b2b6324c59481eae53c17301c7ebdd307b9",
+    "table": null
+  },
+  "contract": {
+    "file": "config/bronze/releves_incidents.yml",
+    "sha256": "b9b1d6a663e2a965d062e3ff0e3a221a75eb6e9e0da6ce787f9995d668906302",
+    "version": "1.0.0"
+  },
+  "ingested_at": "2026-11-27T15:22:19.118915+00:00",
+  "rows": {
+    "read": 1245,
+    "inserted": 0,
+    "in_bronze": 1245
+  },
+  "columns_received": [
+    "incident_id",
+    "date",
+    "time",
+    "operator_name",
+    "machine_id",
+    "severity",
+    "operator_badge",
+    "comment",
+    "shift",
+    "type_surchauffe",
+    "type_baisse_pression",
+    "type_vibration",
+    "type_bruit_mecanique",
+    "type_surconsommation",
+    "type_blocage_mecanique",
+    "type_alarme_capteur",
+    "type_arret_urgence",
+    "type_defaut_qualite"
+  ],
+  "row_checksum": {
+    "rule": "v1",
+    "fields": [
+      "incident_id",
+      "date",
+      "time",
+      "operator_name",
+      "machine_id",
+      "severity",
+      "operator_badge",
+      "comment",
+      "shift",
+      "type_surchauffe",
+      "type_baisse_pression",
+      "type_vibration",
+      "type_bruit_mecanique",
+      "type_surconsommation",
+      "type_blocage_mecanique",
+      "type_alarme_capteur",
+      "type_arret_urgence",
+      "type_defaut_qualite"
+    ],
+    "fields_hashed_before": [
+      "operator_name",
+      "operator_badge"
+    ],
+    "technical_fields_included": false
+  },
+  "replay": "uv run indusense bronze load --only releves_incidents --force"
+}
