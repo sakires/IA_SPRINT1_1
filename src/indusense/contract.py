@@ -1,0 +1,94 @@
+"""Chargement des contrats bronze (`config/bronze/*.yml`) et contrôle de leur forme.
+
+Ce module ne vérifie que la conformité au JSON Schema. La confrontation du
+contrat au fichier réel (colonnes présentes, réellement fournies…) est une
+étape distincte, qui vient ensuite.
+"""
+
+import json
+from dataclasses import dataclass
+from pathlib import Path
+
+import yaml
+from jsonschema import Draft202012Validator
+
+from indusense.settings import CONFIG_DIR, SCHEMA_PATH
+
+
+@dataclass(frozen=True)
+class ContractIssue:
+    """Un problème localisé : fichier, chemin dans le document, message."""
+
+    file: str
+    location: str
+    message: str
+
+    def __str__(self) -> str:
+        return f"{self.file}:{self.location}: {self.message}"
+
+
+@dataclass(frozen=True)
+class Contract:
+    """Un contrat bronze valide."""
+
+    file: str
+    document: dict
+
+    @property
+    def table(self) -> str:
+        return f"{self.document['target']['schema']}.{self.document['target']['table']}"
+
+    @property
+    def columns(self) -> list[dict]:
+        return self.document["columns"]
+
+    @property
+    def sensitiveColumns(self) -> list[str]:
+        """target_name des colonnes déclarées comme données personnelles."""
+        return [c["target_name"] for c in self.columns if c.get("sensitive", False)]
+
+
+class ContractRepository:
+    """Lit les contrats d'un dossier et les confronte au JSON Schema.
+
+    Toutes les erreurs sont rapportées, pas seulement la première.
+    """
+
+    def __init__(self, config_dir: str | Path = CONFIG_DIR, schema_path: str | Path = SCHEMA_PATH):
+        self.config_dir = Path(config_dir)
+        schema = json.loads(Path(schema_path).read_text(encoding="utf-8"))
+        Draft202012Validator.check_schema(schema)
+        self.validator = Draft202012Validator(schema)
+
+    def loadAll(self) -> tuple[list[Contract], list[ContractIssue]]:
+        """Charge tous les `*.yml` du dossier. Retourne (contrats valides, problèmes)."""
+        contracts, issues = [], []
+        for path in sorted(self.config_dir.glob("*.yml")):
+            contract, found = self.load(path)
+            issues.extend(found)
+            if contract is not None:
+                contracts.append(contract)
+        return contracts, issues
+
+    def load(self, path: str | Path) -> tuple[Contract | None, list[ContractIssue]]:
+        """Charge un contrat. Retourne (contrat ou None, problèmes)."""
+        path = Path(path)
+        try:
+            document = yaml.safe_load(path.read_text(encoding="utf-8"))
+        except yaml.YAMLError as error:
+            mark = getattr(error, "problem_mark", None)
+            where = f"ligne {mark.line + 1}, colonne {mark.column + 1}" if mark else "?"
+            return None, [ContractIssue(path.name, where, f"YAML invalide: {error}")]
+
+        issues = [
+            ContractIssue(path.name, self._location(error.absolute_path), error.message)
+            for error in sorted(self.validator.iter_errors(document), key=lambda e: list(map(str, e.absolute_path)))
+        ]
+        return (None if issues else Contract(path.name, document)), issues
+
+    @staticmethod
+    def _location(parts) -> str:
+        text = ""
+        for part in parts:
+            text += f"[{part}]" if isinstance(part, int) else (f".{part}" if text else str(part))
+        return text or "(racine)"

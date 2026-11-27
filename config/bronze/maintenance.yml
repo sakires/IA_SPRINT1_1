@@ -1,0 +1,74 @@
+version: 1.0.0
+kind: BRONZE
+timezone: UTC
+description: Historique des interventions de maintenance, extrait du dump PostgreSQL machine.sql.
+
+source:
+  path: Datas/machine.sql
+  format: SQL
+  encoding: utf-8
+  table: maintenance
+
+target:
+  schema: bronze
+  table: maintenance
+  natural_key: [maintenance_id]
+
+max_cast_error_ratio: 0.0
+
+# Aucune colonne sensible. related_incident_id renvoie toutefois a
+# releves_incidents, qui porte l'identite des operateurs : lien INDIRECT,
+# couvert par le hachage des colonnes sensibles des incidents.
+columns:
+  - source_name: maintenance_id
+    target_name: maintenance_id
+    type: IDENTIFIER
+    silver_type: INTEGER
+    nullable: false
+  - source_name: machine_code
+    target_name: machine_code
+    type: IDENTIFIER
+    silver_type: VARCHAR(16)
+    nullable: false
+    description: Reference vers bronze.machine.
+  - source_name: maintenance_at
+    target_name: maintenance_at
+    type: TIMESTAMPTZ
+    silver_type: TIMESTAMPTZ
+    nullable: false
+    description: Debut de l'intervention, horloge UTC.
+  - source_name: maintenance_type
+    target_name: maintenance_type
+    type: CATEGORY
+    silver_type: VARCHAR(16)
+    nullable: false
+    description: proactive (planifiee) ou reactive (apres panne).
+  - source_name: action_type
+    target_name: action_type
+    type: CATEGORY
+    silver_type: VARCHAR(32)
+    nullable: false
+  - source_name: component
+    target_name: component
+    type: CATEGORY
+    silver_type: VARCHAR(64)
+    nullable: false
+  - source_name: description
+    target_name: description
+    type: TEXT
+    silver_type: TEXT
+    nullable: false
+  - source_name: related_incident_id
+    target_name: related_incident_id
+    type: IDENTIFIER
+    silver_type: VARCHAR(16)
+    nullable: true
+    description: Incident a l'origine d'une intervention reactive (INC-xxxxxx), sinon vide.
+  - source_name: duration_hours
+    target_name: duration_hours
+    type: NUMBER
+    unit: HOUR
+    silver_type: NUMERIC(6,2)
+    nullable: false
+
+derived_columns: []
