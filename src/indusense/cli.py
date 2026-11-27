@@ -28,6 +28,18 @@ def composeIngestor(contracts, engine=None):
     return BronzeIngestor(BronzeWriter(engine, contracts), hashSaltFromEnv())
 
 
+def composeArtifacts(ingestor, output_dir=None):
+    """Artefacts d'un lot, calculés avec la même connexion que l'ingestion."""
+    from indusense.artifacts import ARTIFACTS_DIR, BronzeArtifacts
+
+    writer = ingestor.writer
+    return BronzeArtifacts(writer.engine, writer, output_dir or ARTIFACTS_DIR)
+
+
+def _selected(contracts, only):
+    return [c for c in contracts if not only or c.document["target"]["table"] in only]
+
+
 def _validate():
     from indusense.validation import ContractValidator
 
@@ -55,8 +67,9 @@ def load(only: list[str] = typer.Option(None, "--only", help="tables à charger 
     if not result.ok:
         typer.secho("contrats invalides : rien n'est chargé", fg=typer.colors.RED, err=True)
         raise typer.Exit(1)
-    contracts = [c for c in result.contracts if not only or c.document["target"]["table"] in only]
+    contracts = _selected(result.contracts, only)
     ingestor = composeIngestor(result.contracts)
+    artifacts = composeArtifacts(ingestor)
     failed = False
     for contract in contracts:
         try:
@@ -68,8 +81,27 @@ def load(only: list[str] = typer.Option(None, "--only", help="tables à charger 
         batch = outcome.batch
         typer.echo(f"{batch.status:<8} {batch.target_table} : {batch.records_read} lues, "
                    f"{batch.records_inserted} insérées, {batch.records_with_cast_errors} en erreur de conversion")
+        if batch.status == "SUCCESS":
+            folder = next(iter(artifacts.write(contract, batch).values())).parent
+            typer.echo(f"         artefacts : {folder.relative_to(PROJECT_ROOT).as_posix()}")
     if failed:
         raise typer.Exit(1)
+
+
+@bronze_app.command("report")
+def report(only: list[str] = typer.Option(None, "--only", help="tables concernées (ex. telemetry)")) -> None:
+    """Régénère les artefacts du dernier lot SUCCESS de chaque table, sans rien charger."""
+    from indusense.validation import ContractValidator
+
+    result = ContractValidator().validate(check_sources=False)
+    artifacts = composeArtifacts(composeIngestor(result.contracts))
+    for contract in _selected(result.contracts, only):
+        batch = artifacts.latestSuccess(contract)
+        if batch is None:
+            typer.echo(f"—        {contract.table} : aucun lot SUCCESS")
+            continue
+        folder = next(iter(artifacts.write(contract, batch).values())).parent
+        typer.echo(f"OK       {contract.table} : {folder.relative_to(PROJECT_ROOT).as_posix()}")
 
 
 @db_app.command("migrate")

@@ -1,0 +1,179 @@
+{
+  "table": "bronze.telemetry",
+  "rows": 135626,
+  "columns": [
+    {
+      "source_name": "machine_id",
+      "target_name": "machine_id",
+      "raw_column": "machine_id_raw",
+      "type": "IDENTIFIER",
+      "unit": null,
+      "silver_type": "VARCHAR(16)",
+      "nullable": false,
+      "sensitive": false,
+      "description": "Code machine (MACH-01...), reference vers bronze.machine.machine_code.",
+      "null_typed": 0,
+      "blank_source": 0,
+      "null_rate": 0.0,
+      "cast_failures": 0,
+      "distinct_raw": 15,
+      "min": null,
+      "max": null
+    },
+    {
+      "source_name": "timestamp",
+      "target_name": "timestamp",
+      "raw_column": "timestamp_raw",
+      "type": "TIMESTAMPTZ",
+      "unit": null,
+      "silver_type": "TIMESTAMPTZ",
+      "nullable": false,
+      "sensitive": false,
+      "description": "Heure de la mesure, sans fuseau dans la source ; horloge UTC declaree (etiquetee, jamais convertie).",
+      "null_typed": 0,
+      "blank_source": 0,
+      "null_rate": 0.0,
+      "cast_failures": 0,
+      "distinct_raw": 8952,
+      "min": "2025-06-01T00:00:00+00:00",
+      "max": "2026-06-08T23:00:00+00:00"
+    },
+    {
+      "source_name": "temperature_c",
+      "target_name": "temperature_c",
+      "raw_column": "temperature_c_raw",
+      "type": "NUMBER",
+      "unit": "CELSIUS",
+      "silver_type": "NUMERIC(6,3)",
+      "nullable": true,
+      "sensitive": false,
+      "description": "Temperature moyenne. Valeurs vides dans la source.",
+      "null_typed": 894,
+      "blank_source": 894,
+      "null_rate": 0.006592,
+      "cast_failures": 0,
+      "distinct_raw": 18313,
+      "min": 32.0,
+      "max": 80.0
+    },
+    {
+      "source_name": "pressure_bar",
+      "target_name": "pressure_bar",
+      "raw_column": "pressure_bar_raw",
+      "type": "NUMBER",
+      "unit": "BAR",
+      "silver_type": "NUMERIC(7,3)",
+      "nullable": true,
+      "sensitive": false,
+      "description": "Pression moyenne. Valeurs vides dans la source.",
+      "null_typed": 995,
+      "blank_source": 995,
+      "null_rate": 0.007336,
+      "cast_failures": 0,
+      "distinct_raw": 10709,
+      "min": 159.982,
+      "max": 215.814
+    },
+    {
+      "source_name": "voltage_mean_v",
+      "target_name": "voltage_mean_v",
+      "raw_column": "voltage_mean_v_raw",
+      "type": "NUMBER",
+      "unit": "VOLT",
+      "silver_type": "NUMERIC(7,3)",
+      "nullable": false,
+      "sensitive": false,
+      "description": "Tension moyenne.",
+      "null_typed": 0,
+      "blank_source": 0,
+      "null_rate": 0.0,
+      "cast_failures": 0,
+      "distinct_raw": 4392,
+      "min": 220.9,
+      "max": 242.0
+    },
+    {
+      "source_name": "rotation_mean_rpm",
+      "target_name": "rotation_mean_rpm",
+      "raw_column": "rotation_mean_rpm_raw",
+      "type": "NUMBER",
+      "unit": "RPM",
+      "silver_type": "NUMERIC(8,3)",
+      "nullable": true,
+      "sensitive": false,
+      "description": "Vitesse de rotation moyenne. Valeurs vides dans la source.",
+      "null_typed": 958,
+      "blank_source": 958,
+      "null_rate": 0.007064,
+      "cast_failures": 0,
+      "distinct_raw": 27475,
+      "min": 1100.0,
+      "max": 1900.0
+    },
+    {
+      "source_name": "pieces_produced",
+      "target_name": "pieces_produced",
+      "raw_column": "pieces_produced_raw",
+      "type": "INTEGER",
+      "unit": "PIECE",
+      "silver_type": "INTEGER",
+      "nullable": false,
+      "sensitive": false,
+      "description": "Pieces produites sur l'heure.",
+      "null_typed": 0,
+      "blank_source": 0,
+      "null_rate": 0.0,
+      "cast_failures": 0,
+      "distinct_raw": 115,
+      "min": 0,
+      "max": 114
+    }
+  ],
+  "derived_columns": [],
+  "transformations": [
+    {
+      "code": "COPY",
+      "layer": "bronze",
+      "target": [
+        "machine_id_raw",
+        "timestamp_raw",
+        "temperature_c_raw",
+        "pressure_bar_raw",
+        "voltage_mean_v_raw",
+        "rotation_mean_rpm_raw",
+        "pieces_produced_raw"
+      ],
+      "detail": "valeur d'origine recopiée telle quelle en TEXT (vide CSV -> '', NULL SQL -> NULL)"
+    },
+    {
+      "code": "CAST",
+      "layer": "bronze",
+      "target": [
+        "machine_id",
+        "timestamp",
+        "temperature_c",
+        "pressure_bar",
+        "voltage_mean_v",
+        "rotation_mean_rpm",
+        "pieces_produced"
+      ],
+      "detail": "conversion au mieux vers le type déclaré ; échec -> NULL typé + motif dans _cast_errors ; aucune normalisation des textes"
+    },
+    {
+      "code": "LABEL",
+      "layer": "bronze",
+      "target": [
+        "timestamp"
+      ],
+      "detail": "horloge UTC déclarée : étiquetée, jamais convertie ; un décalage différent est une erreur de conversion"
+    },
+    {
+      "code": "HASH",
+      "layer": "bronze",
+      "target": [
+        "_row_checksum"
+      ],
+      "detail": "règle v1 : SHA-256 du tableau JSON des champs sources, dans l'ordre du contrat, colonnes sensitive déjà hachées"
+    }
+  ]
+}

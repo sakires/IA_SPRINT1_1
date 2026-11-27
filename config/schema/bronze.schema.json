@@ -38,6 +38,11 @@
       "minimum": 0,
       "maximum": 1
     },
+    "expected_rows": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Nombre de lignes attendu, s'il est connu (bilan de réception). Un écart est signalé, pas bloquant."
+    },
     "columns": {
       "type": "array",
       "minItems": 1,

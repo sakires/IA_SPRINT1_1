@@ -15,6 +15,7 @@ target:
   natural_key: [maintenance_id]
 
 max_cast_error_ratio: 0.0
+expected_rows: 115  # volume annonce par la consigne 01
 
 # Aucune colonne sensible. related_incident_id renvoie toutefois a
 # releves_incidents, qui porte l'identite des operateurs : lien INDIRECT,

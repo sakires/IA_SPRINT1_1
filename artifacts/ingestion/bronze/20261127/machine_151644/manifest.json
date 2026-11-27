@@ -1,0 +1,49 @@
+{
+  "batch_id": "c07bf22c-998f-4030-85da-42b0c43c2cab",
+  "batches_that_inserted_these_rows": [
+    "c07bf22c-998f-4030-85da-42b0c43c2cab"
+  ],
+  "source": {
+    "file": "Datas/machine.sql",
+    "format": "SQL",
+    "sha256": "c2f4bddf7b7ec87a5f261d4fd2bca822e10816c48737707fd420a546db774d0f",
+    "table": "machine"
+  },
+  "contract": {
+    "file": "config/bronze/machine.yml",
+    "sha256": "bc08dd61b38640bc65a39d26aa599b7543b5743f53f5ef6a6647eb7ffdb2c310",
+    "version": "1.0.0"
+  },
+  "ingested_at": "2026-11-27T15:16:44.823542+00:00",
+  "rows": {
+    "read": 15,
+    "inserted": 15,
+    "in_bronze": 15
+  },
+  "columns_received": [
+    "machine_code",
+    "commissioning_date",
+    "max_daily_capacity",
+    "max_hourly_capacity_pieces",
+    "model",
+    "production_line",
+    "location",
+    "criticality"
+  ],
+  "row_checksum": {
+    "rule": "v1",
+    "fields": [
+      "machine_code",
+      "commissioning_date",
+      "max_daily_capacity",
+      "max_hourly_capacity_pieces",
+      "model",
+      "production_line",
+      "location",
+      "criticality"
+    ],
+    "fields_hashed_before": [],
+    "technical_fields_included": false
+  },
+  "replay": "uv run indusense bronze load --only machine --force"
+}

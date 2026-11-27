@@ -1,0 +1,115 @@
+{
+  "batch": {
+    "batch_id": "0971db17-f753-404c-8ca2-fe943350729c",
+    "source_name": "telemetry.yml",
+    "source_format": "CSV",
+    "target_table": "bronze.telemetry",
+    "source_file": "Datas/telemetry.csv",
+    "source_hash": "8049c9a772717be2865fdedf435e3412e517048203487b9fb90ec5ef7c987731",
+    "config_hash": "e8179a9240fbf937035d555dae8d826c876031917fb4b98f4d7ca185645a04e6",
+    "checksum_rule": "v1",
+    "status": "SUCCESS",
+    "started_at": "2026-11-27T15:16:45.203840+00:00",
+    "records_read": 135626,
+    "records_inserted": 135626,
+    "records_with_cast_errors": 0,
+    "message": null,
+    "completed_at": "2026-11-27T15:17:16.313882+00:00"
+  },
+  "contract": "telemetry.yml",
+  "volumes": {
+    "rows_in_bronze": 135626,
+    "expected_rows": 135626,
+    "records_read": 135626,
+    "records_inserted": 135626,
+    "records_with_cast_errors": 0
+  },
+  "duplicates": {
+    "checksums": {
+      "repeated_in_file": 0,
+      "extra_rows_in_file": 0,
+      "shared_with_other_files": 0
+    },
+    "natural_key": {
+      "columns": [
+        "machine_id",
+        "timestamp"
+      ],
+      "repeated_keys": 1340,
+      "extra_rows": 1346,
+      "conflicting_keys": 1340,
+      "examples": [
+        {
+          "key": [
+            "MACH-02",
+            "2025-09-22 18:00:00"
+          ],
+          "rows": 3,
+          "versions": 3
+        },
+        {
+          "key": [
+            "MACH-02",
+            "2026-01-04 16:00:00"
+          ],
+          "rows": 3,
+          "versions": 3
+        },
+        {
+          "key": [
+            "MACH-10",
+            "2025-07-07 21:00:00"
+          ],
+          "rows": 3,
+          "versions": 3
+        }
+      ]
+    }
+  },
+  "transformations": [
+    {
+      "code": "COPY",
+      "layer": "bronze",
+      "target": [
+        "machine_id_raw",
+        "timestamp_raw",
+        "temperature_c_raw",
+        "pressure_bar_raw",
+        "voltage_mean_v_raw",
+        "rotation_mean_rpm_raw",
+        "pieces_produced_raw"
+      ],
+      "detail": "valeur d'origine recopiée telle quelle en TEXT (vide CSV -> '', NULL SQL -> NULL)"
+    },
+    {
+      "code": "CAST",
+      "layer": "bronze",
+      "target": [
+        "machine_id",
+        "timestamp",
+        "temperature_c",
+        "pressure_bar",
+        "voltage_mean_v",
+        "rotation_mean_rpm",
+        "pieces_produced"
+      ],
+      "detail": "conversion au mieux vers le type déclaré ; échec -> NULL typé + motif dans _cast_errors ; aucune normalisation des textes"
+    },
+    {
+      "code": "LABEL",
+      "layer": "bronze",
+      "target": [
+        "timestamp"
+      ],
+      "detail": "horloge UTC déclarée : étiquetée, jamais convertie ; un décalage différent est une erreur de conversion"
+    },
+    {
+      "code": "HASH",
+      "layer": "bronze",
+      "target": [
+        "_row_checksum"
+      ],
+      "detail": "règle v1 : SHA-256 du tableau JSON des champs sources, dans l'ordre du contrat, colonnes sensitive déjà hachées"
+    }
+  ]
+}

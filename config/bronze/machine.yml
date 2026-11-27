@@ -15,6 +15,7 @@ target:
   natural_key: [machine_code]
 
 max_cast_error_ratio: 0.0
+expected_rows: 15  # volume annonce par la consigne 01
 
 # Aucune colonne sensible : referentiel machines.
 columns:
