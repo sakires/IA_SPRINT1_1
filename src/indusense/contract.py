@@ -12,19 +12,22 @@ from pathlib import Path
 import yaml
 from jsonschema import Draft202012Validator
 
-from indusense.settings import CONFIG_DIR, SCHEMA_PATH
+from indusense.settings import CONFIG_DIR, PROJECT_ROOT, SCHEMA_PATH
+from indusense.source import SourceSpec
 
 
 @dataclass(frozen=True)
 class ContractIssue:
-    """Un problème localisé : fichier, chemin dans le document, message."""
+    """Un problème localisé : fichier, chemin dans le document, message, règle enfreinte."""
 
     file: str
     location: str
     message: str
+    rule: int = 1
+    """Numéro de la règle (consigne 01, §3) ; 1 = conformité au JSON Schema."""
 
     def __str__(self) -> str:
-        return f"{self.file}:{self.location}: {self.message}"
+        return f"[règle {self.rule}] {self.file}:{self.location}: {self.message}"
 
 
 @dataclass(frozen=True)
@@ -46,6 +49,22 @@ class Contract:
     def sensitiveColumns(self) -> list[str]:
         """target_name des colonnes déclarées comme données personnelles."""
         return [c["target_name"] for c in self.columns if c.get("sensitive", False)]
+
+    @property
+    def naturalKey(self) -> list[str]:
+        return self.document["target"]["natural_key"]
+
+    def sourceSpec(self, root: Path = PROJECT_ROOT) -> SourceSpec:
+        """La source déclarée, chemin résolu depuis la racine du projet."""
+        source = self.document["source"]
+        return SourceSpec(
+            path=Path(root) / source["path"],
+            format=source["format"],
+            encoding=source["encoding"],
+            field_delimiter=source.get("field_delimiter"),
+            row_delimiter=source.get("row_delimiter"),
+            table=source.get("table"),
+        )
 
 
 class ContractRepository:
