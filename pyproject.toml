@@ -34,3 +34,4 @@ dev = [
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+markers = ["integration: nécessite le PostgreSQL du docker-compose (base jetable)"]

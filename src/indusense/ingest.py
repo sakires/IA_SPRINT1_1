@@ -67,7 +67,7 @@ class BronzeIngestor:
         spec = contract.sourceSpec(self.root)
         record = BatchRecord(
             batch_id=uuid.uuid4(), source_name=contract.file, source_format=spec.format,
-            target_table=contract.table, source_file=spec.path.relative_to(self.root).as_posix(),
+            target_table=contract.table, source_file=self._display(spec.path),
             source_hash=None, config_hash=contract.sha256, checksum_rule=CHECKSUM_RULE,
             status="RUNNING", started_at=self.clock(),
         )
@@ -132,6 +132,10 @@ class BronzeIngestor:
             counters["read"] += 1
             counters["cast_errors"] += bool(errors)
             yield out
+
+    def _display(self, path: Path) -> str:
+        """Chemin relatif au projet si possible : il reste valable sur un autre poste."""
+        return path.relative_to(self.root).as_posix() if path.is_relative_to(self.root) else path.as_posix()
 
     def _finish(self, outcome: IngestOutcome, status: str, counters: dict[str, int] | None = None,
                 inserted: int = 0, message: str | None = None) -> None:

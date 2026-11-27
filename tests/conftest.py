@@ -44,3 +44,48 @@ def mini_dump(tmp_path) -> Path:
         encoding="utf-8",
     )
     return path
+
+
+# -- base PostgreSQL jetable ---------------------------------------------------------
+
+@pytest.fixture(scope="session")
+def test_database():
+    """Crée une base vide, y applique les migrations Alembic, la supprime à la fin.
+
+    La base de travail `indusense_db` n'est jamais touchée.
+    """
+    import dataclasses
+    import os
+    import uuid
+
+    import psycopg
+    from alembic import command
+    from alembic.config import Config
+    from sqlalchemy import create_engine
+
+    from indusense.settings import Settings
+
+    admin = Settings.fromEnv()
+    name = f"indusense_test_{os.getpid()}_{uuid.uuid4().hex[:6]}"
+
+    def connect():
+        return psycopg.connect(host=admin.host, port=admin.port, dbname=admin.name, user=admin.user,
+                               password=admin.password, autocommit=True, connect_timeout=3)
+
+    try:
+        conn = connect()
+    except psycopg.OperationalError as error:
+        pytest.skip(f"PostgreSQL injoignable ({admin}) : {error}")
+    with conn:
+        conn.execute(f'CREATE DATABASE "{name}"')
+    engine = create_engine(dataclasses.replace(admin, name=name).url)
+    try:
+        config = Config(str(PROJECT_ROOT / "alembic.ini"))
+        with engine.begin() as connection:
+            config.attributes["connection"] = connection
+            command.upgrade(config, "head")
+        yield engine
+    finally:
+        engine.dispose()
+        with connect() as conn:
+            conn.execute(f'DROP DATABASE IF EXISTS "{name}" WITH (FORCE)')
