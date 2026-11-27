@@ -5,6 +5,7 @@ contrat au fichier réel (colonnes présentes, réellement fournies…) est une
 étape distincte, qui vient ensuite.
 """
 
+import hashlib
 import json
 from dataclasses import dataclass
 from pathlib import Path
@@ -36,6 +37,8 @@ class Contract:
 
     file: str
     document: dict
+    sha256: str = ""
+    """SHA-256 des octets du fichier du contrat : identifie la recette d'un lot."""
 
     @property
     def table(self) -> str:
@@ -49,6 +52,10 @@ class Contract:
     def sensitiveColumns(self) -> list[str]:
         """target_name des colonnes déclarées comme données personnelles."""
         return [c["target_name"] for c in self.columns if c.get("sensitive", False)]
+
+    @property
+    def maxCastErrorRatio(self) -> float:
+        return float(self.document.get("max_cast_error_ratio", 0.0))
 
     @property
     def naturalKey(self) -> list[str]:
@@ -92,8 +99,9 @@ class ContractRepository:
     def load(self, path: str | Path) -> tuple[Contract | None, list[ContractIssue]]:
         """Charge un contrat. Retourne (contrat ou None, problèmes)."""
         path = Path(path)
+        content = path.read_bytes()
         try:
-            document = yaml.safe_load(path.read_text(encoding="utf-8"))
+            document = yaml.safe_load(content.decode("utf-8"))
         except yaml.YAMLError as error:
             mark = getattr(error, "problem_mark", None)
             where = f"ligne {mark.line + 1}, colonne {mark.column + 1}" if mark else "?"
@@ -103,7 +111,7 @@ class ContractRepository:
             ContractIssue(path.name, self._location(error.absolute_path), error.message)
             for error in sorted(self.validator.iter_errors(document), key=lambda e: list(map(str, e.absolute_path)))
         ]
-        return (None if issues else Contract(path.name, document)), issues
+        return (None if issues else Contract(path.name, document, hashlib.sha256(content).hexdigest())), issues
 
     @staticmethod
     def _location(parts) -> str:

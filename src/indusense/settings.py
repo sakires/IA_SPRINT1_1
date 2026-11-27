@@ -38,3 +38,9 @@ class Settings:
     @property
     def url(self) -> str:
         return f"postgresql+psycopg://{self.user}:{self.password}@{self.host}:{self.port}/{self.name}"
+
+
+def hashSaltFromEnv(env_file: str | Path = PROJECT_ROOT / ".env") -> str | None:
+    """Sel des colonnes `sensitive` (`INDUSENSE_HASH_SALT`), lu dans `.env`, jamais versionné."""
+    load_dotenv(env_file)
+    return os.getenv("INDUSENSE_HASH_SALT")
