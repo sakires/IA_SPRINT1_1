@@ -1,0 +1,60 @@
+# Configuration du generateur silver.
+# Toute valeur marquee "a valider" est une hypothese de l'auteur, pas une regle metier confirmee.
+version: 1.0.0
+kind: SILVER
+
+tables:
+  telemetry:
+    source: bronze.telemetry
+    target: silver.telemetry
+    natural_key: [machine_id, timestamp]
+
+    # Une ligne est une MOYENNE HORAIRE : les copies d'une meme heure sont des
+    # retransmissions au bruit pres (ecart ~1 % de la variation horaire).
+    # Decision de l'auteur : on garde la premiere ligne du fichier.
+    deduplication:
+      strategy: FIRST
+      order_by: _row_number
+      keep_count_as: n_measures
+
+    # Bornes par type de telemetrie.
+    # - range : en dehors -> OUT_OF_RANGE (marque, jamais corrige ni supprime) ;
+    #   null = pas de borne connue de ce cote.
+    # - saturation_values : valeur exactement egale -> SATURATED (capteur probablement en butee).
+    # - max_from : borne haute lue dans une autre table, machine par machine.
+    # - outliers : candidats statistiques par machine (IQR), marques OUTLIER_CANDIDATE.
+    sensors:
+      temperature_c:
+        unit: CELSIUS
+        range: {min: null, max: 80.0}        # a valider : 24 mesures pile a 80 C
+        saturation_values: [80.0]
+        outliers: {method: IQR, by: machine_id, k: 1.5}
+      pressure_bar:
+        unit: BAR
+        range: {min: 160.0, max: null}       # a valider : 32 mesures pile a 160 bar, 1 en dessous
+        saturation_values: [160.0]
+        outliers: {method: IQR, by: machine_id, k: 1.5}
+      voltage_mean_v:
+        unit: VOLT
+        range: {min: null, max: 242.0}       # a valider : 12 mesures pile a 242 V
+        saturation_values: [242.0]
+        outliers: {method: IQR, by: machine_id, k: 1.5}
+      rotation_mean_rpm:
+        unit: RPM
+        range: {min: 1100.0, max: 1900.0}    # a valider : 27 mesures a 1 100, 93 a 1 900 tr/min
+        saturation_values: [1100.0, 1900.0]
+        outliers: {method: IQR, by: machine_id, k: 1.5}
+      pieces_produced:
+        unit: PIECE
+        range: {min: 0, max: null}
+        saturation_values: []
+        # capacite horaire declaree de chaque machine (consigne 01 : 27,4 % des heures au-dessus)
+        max_from: {table: bronze.machine, column: max_hourly_capacity_pieces, join: [machine_id, machine_code]}
+
+  releves_incidents:
+    source: bronze.releves_incidents
+    target: silver.releves_incidents
+    natural_key: [incident_id]
+    # Minimisation (consigne 13) : l'identite de l'operateur ne sert pas a predire une panne.
+    # Decision de l'auteur : ni le nom (technicien) ni le badge ne passent en silver.
+    drop_columns: [operator_name, operator_badge]

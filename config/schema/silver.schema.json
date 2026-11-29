@@ -1,0 +1,78 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://indusense.local/schema/silver.schema.json",
+  "title": "Configuration du générateur silver InduSense",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "kind", "tables"],
+  "properties": {
+    "version": {"type": "string", "pattern": "^\\d+\\.\\d+\\.\\d+$"},
+    "kind": {"const": "SILVER"},
+    "tables": {
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": {"$ref": "#/$defs/table"}
+    }
+  },
+  "$defs": {
+    "identifier": {"type": "string", "pattern": "^[a-z_][a-z0-9_]{0,62}$"},
+    "qualified": {"type": "string", "pattern": "^(bronze|silver)\\.[a-z_][a-z0-9_]{0,62}$"},
+    "table": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["source", "target", "natural_key"],
+      "properties": {
+        "source": {"$ref": "#/$defs/qualified"},
+        "target": {"$ref": "#/$defs/qualified"},
+        "natural_key": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/identifier"}},
+        "deduplication": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["strategy", "order_by"],
+          "properties": {
+            "strategy": {"enum": ["FIRST"], "description": "FIRST : la première ligne selon order_by est gardée"},
+            "order_by": {"$ref": "#/$defs/identifier"},
+            "keep_count_as": {"$ref": "#/$defs/identifier"}
+          }
+        },
+        "drop_columns": {"type": "array", "items": {"$ref": "#/$defs/identifier"}, "uniqueItems": true},
+        "sensors": {"type": "object", "additionalProperties": {"$ref": "#/$defs/sensor"}}
+      }
+    },
+    "sensor": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["unit", "range", "saturation_values"],
+      "properties": {
+        "unit": {"type": "string"},
+        "range": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["min", "max"],
+          "properties": {"min": {"type": ["number", "null"]}, "max": {"type": ["number", "null"]}}
+        },
+        "saturation_values": {"type": "array", "items": {"type": "number"}, "uniqueItems": true},
+        "max_from": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["table", "column", "join"],
+          "properties": {
+            "table": {"$ref": "#/$defs/qualified"},
+            "column": {"$ref": "#/$defs/identifier"},
+            "join": {"type": "array", "minItems": 2, "maxItems": 2, "items": {"$ref": "#/$defs/identifier"}}
+          }
+        },
+        "outliers": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["method", "by", "k"],
+          "properties": {
+            "method": {"enum": ["IQR"]},
+            "by": {"$ref": "#/$defs/identifier"},
+            "k": {"type": "number", "exclusiveMinimum": 0}
+          }
+        }
+      }
+    }
+  }
+}
