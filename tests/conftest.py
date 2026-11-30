@@ -48,8 +48,7 @@ def mini_dump(tmp_path) -> Path:
 
 # -- base PostgreSQL jetable ---------------------------------------------------------
 
-@pytest.fixture(scope="session")
-def test_database():
+def throwawayDatabase():
     """Crée une base vide, y applique les migrations Alembic, la supprime à la fin.
 
     La base de travail `indusense_db` n'est jamais touchée.
@@ -89,3 +88,15 @@ def test_database():
         engine.dispose()
         with connect() as conn:
             conn.execute(f'DROP DATABASE IF EXISTS "{name}" WITH (FORCE)')
+
+
+@pytest.fixture(scope="session")
+def test_database():
+    """Base jetable des tests bronze."""
+    yield from throwawayDatabase()
+
+
+@pytest.fixture(scope="module")
+def silver_database():
+    """Base jetable propre aux tests silver : les tests bronze y ajoutent des fichiers de test."""
+    yield from throwawayDatabase()

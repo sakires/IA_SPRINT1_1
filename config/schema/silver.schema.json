@@ -1,0 +1,353 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://indusense.local/schema/silver.schema.json",
+  "title": "Configuration du générateur silver InduSense",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "kind",
+    "tables"
+  ],
+  "properties": {
+    "version": {
+      "type": "string",
+      "pattern": "^\\d+\\.\\d+\\.\\d+$"
+    },
+    "kind": {
+      "const": "SILVER"
+    },
+    "tables": {
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": {
+        "$ref": "#/$defs/table"
+      }
+    }
+  },
+  "$defs": {
+    "identifier": {
+      "type": "string",
+      "pattern": "^[a-z_][a-z0-9_]{0,62}$"
+    },
+    "qualified": {
+      "type": "string",
+      "pattern": "^(bronze|silver)\\.[a-z_][a-z0-9_]{0,62}$"
+    },
+    "table": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "source",
+        "target",
+        "natural_key"
+      ],
+      "properties": {
+        "source": {
+          "$ref": "#/$defs/qualified"
+        },
+        "target": {
+          "$ref": "#/$defs/qualified"
+        },
+        "natural_key": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/identifier"
+          }
+        },
+        "deduplication": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "strategy",
+            "order_by"
+          ],
+          "properties": {
+            "strategy": {
+              "enum": [
+                "FIRST"
+              ],
+              "description": "FIRST : la première ligne selon order_by est gardée"
+            },
+            "order_by": {
+              "$ref": "#/$defs/identifier"
+            },
+            "keep_count_as": {
+              "$ref": "#/$defs/identifier"
+            }
+          }
+        },
+        "drop_columns": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/identifier"
+          },
+          "uniqueItems": true
+        },
+        "sensors": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/sensor"
+          }
+        },
+        "domains": {
+          "type": "object",
+          "description": "valeurs autorisées par colonne -> OUT_OF_DOMAIN",
+          "additionalProperties": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": [
+                "string",
+                "number"
+              ]
+            }
+          }
+        },
+        "ranges": {
+          "type": "object",
+          "description": "plage par colonne (hors capteurs) -> OUT_OF_RANGE",
+          "additionalProperties": {
+            "$ref": "#/$defs/range"
+          }
+        },
+        "references": {
+          "type": "array",
+          "description": "références vers une table silver -> UNKNOWN_REFERENCE",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "column",
+              "table",
+              "to"
+            ],
+            "properties": {
+              "column": {
+                "$ref": "#/$defs/identifier"
+              },
+              "table": {
+                "$ref": "#/$defs/identifier"
+              },
+              "to": {
+                "$ref": "#/$defs/identifier"
+              }
+            }
+          }
+        },
+        "suspected_duplicates": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "columns"
+          ],
+          "properties": {
+            "columns": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "$ref": "#/$defs/identifier"
+              },
+              "uniqueItems": true
+            }
+          }
+        },
+        "rules": {
+          "type": "array",
+          "description": "conditions métier (syntaxe pandas eval) -> marqueur au nom de la règle",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "name",
+              "column",
+              "when"
+            ],
+            "properties": {
+              "name": {
+                "type": "string",
+                "pattern": "^[A-Z][A-Z0-9_]*$"
+              },
+              "column": {
+                "$ref": "#/$defs/identifier"
+              },
+              "when": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
+        },
+        "imputation": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "estimation des valeurs absentes ; chaque valeur estimée est marquée",
+          "properties": {
+            "missing_values": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "method",
+                "by",
+                "columns"
+              ],
+              "properties": {
+                "method": {
+                  "enum": [
+                    "MEDIAN"
+                  ]
+                },
+                "by": {
+                  "$ref": "#/$defs/identifier"
+                },
+                "columns": {
+                  "type": "array",
+                  "minItems": 1,
+                  "items": {
+                    "$ref": "#/$defs/identifier"
+                  },
+                  "uniqueItems": true
+                }
+              }
+            },
+            "missing_hours": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "time",
+                "by",
+                "frequency_hours",
+                "fill"
+              ],
+              "properties": {
+                "time": {
+                  "$ref": "#/$defs/identifier"
+                },
+                "by": {
+                  "$ref": "#/$defs/identifier"
+                },
+                "frequency_hours": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "fill": {
+                  "type": "object",
+                  "minProperties": 1,
+                  "additionalProperties": {
+                    "anyOf": [
+                      {
+                        "const": "MEDIAN"
+                      },
+                      {
+                        "type": "number"
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "sensor": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "unit",
+        "range",
+        "saturation_values"
+      ],
+      "properties": {
+        "unit": {
+          "type": "string"
+        },
+        "range": {
+          "$ref": "#/$defs/range"
+        },
+        "saturation_values": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "uniqueItems": true
+        },
+        "max_from": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "table",
+            "column",
+            "join"
+          ],
+          "properties": {
+            "table": {
+              "$ref": "#/$defs/qualified"
+            },
+            "column": {
+              "$ref": "#/$defs/identifier"
+            },
+            "join": {
+              "type": "array",
+              "minItems": 2,
+              "maxItems": 2,
+              "items": {
+                "$ref": "#/$defs/identifier"
+              }
+            }
+          }
+        },
+        "outliers": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "method",
+            "by",
+            "k"
+          ],
+          "properties": {
+            "method": {
+              "enum": [
+                "IQR"
+              ]
+            },
+            "by": {
+              "$ref": "#/$defs/identifier"
+            },
+            "k": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            }
+          }
+        }
+      }
+    },
+    "range": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "min",
+        "max"
+      ],
+      "properties": {
+        "min": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "max": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "min_exclusive": {
+          "type": "boolean",
+          "default": false
+        }
+      }
+    }
+  }
+}
