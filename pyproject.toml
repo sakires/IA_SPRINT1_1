@@ -15,6 +15,7 @@ dependencies = [
     "psycopg[binary]>=3.3.9",
     "python-dotenv>=1.2.4",
     "pyyaml>=6.0.4",
+    "scikit-learn>=1.9.1",
     "seaborn>=0.13.2",
     "sqlalchemy>=2.1.9",
     "sqlglot>=30.33.0",
