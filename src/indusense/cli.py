@@ -111,3 +111,68 @@ def migrate(revision: str = typer.Argument("head")) -> None:
     from alembic.config import Config
 
     command.upgrade(Config(str(PROJECT_ROOT / "alembic.ini")), revision)
+
+
+# -- silver -----------------------------------------------------------------------------
+
+silver_app = typer.Typer(help="Couche silver.", no_args_is_help=True)
+app.add_typer(silver_app, name="silver")
+
+
+def _silverConfig():
+    from indusense.silver_config import SilverConfig
+
+    config, issues = SilverConfig.load()
+    for issue in issues:
+        typer.secho(str(issue), fg=typer.colors.RED, err=True)
+    if issues:
+        raise typer.Exit(1)
+    return config
+
+
+def composeSilver(engine=None):
+    """Assemble le générateur et les artefacts silver (contrats bronze validés + configuration silver)."""
+    from sqlalchemy import create_engine
+
+    from indusense.settings import Settings
+    from indusense.silver_artifacts import SilverArtifacts
+    from indusense.silver_generator import SilverGenerator
+    from indusense.validation import ContractValidator
+
+    result = ContractValidator().validate(check_sources=False)
+    if not result.ok:
+        for issue in result.issues:
+            typer.secho(str(issue), fg=typer.colors.RED, err=True)
+        raise typer.Exit(1)
+    config = _silverConfig()
+    engine = engine or create_engine(Settings.fromEnv().url)
+    return SilverGenerator(engine, result.contracts, config), SilverArtifacts(engine, result.contracts, config)
+
+
+@silver_app.command("validate")
+def silverValidate() -> None:
+    """Valide config/silver/silver.yml (forme, cohérence avec les contrats bronze). Code 1 au moindre problème."""
+    config = _silverConfig()
+    for name, spec in config.document["tables"].items():
+        typer.echo(f"OK  {spec['source']} -> {spec['target']}")
+
+
+@silver_app.command("build")
+def silverBuild() -> None:
+    """Reconstruit le silver depuis le bronze (le bronze n'est que lu), puis écrit les artefacts."""
+    generator, artifacts = composeSilver()
+    outcome = generator.build()
+    for table in outcome.tables.values():
+        typer.echo(f"{outcome.status:<8} {table.table} : {table.rows_read} lues, {table.rows_written} écrites, "
+                   f"{table.rows_discarded} copies écartées, {table.rows_quarantined} en quarantaine, "
+                   f"{table.values_imputed} valeurs estimées, {table.rows_filled} heures créées")
+    folder = next(iter(artifacts.write().values())).parent
+    typer.echo(f"         artefacts : {folder.relative_to(PROJECT_ROOT).as_posix()}")
+
+
+@silver_app.command("report")
+def silverReport() -> None:
+    """Régénère les artefacts de la dernière exécution silver réussie, sans rien reconstruire."""
+    _, artifacts = composeSilver()
+    folder = next(iter(artifacts.write().values())).parent
+    typer.echo(f"OK  artefacts : {folder.relative_to(PROJECT_ROOT).as_posix()}")

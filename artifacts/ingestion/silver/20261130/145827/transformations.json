@@ -1,0 +1,210 @@
+{
+  "run_id": "f5d32c94-b2e0-44a6-8757-38ad0bc69a20",
+  "config": {
+    "file": "config/silver/silver.yml",
+    "version": "1.1.0",
+    "sha256": "b711be6abfd54003e867350e15da4890e18fe0bae1502afa05608d5f603ab1c3"
+  },
+  "completed_at": "2026-11-30T14:58:27.050964+00:00",
+  "tables": {
+    "silver.machine": {
+      "source": "bronze.machine",
+      "rows": {
+        "rows_read": 15,
+        "rows_written": 15,
+        "rows_discarded": 0,
+        "rows_quarantined": 0
+      },
+      "steps": [
+        {
+          "code": "TYPE",
+          "detail": "valeur brute convertie vers le silver_type du contrat, sans arrondi ni troncature ; valeur qui ne tient pas -> quarantaine",
+          "columns": {
+            "machine_code": "VARCHAR(16)",
+            "commissioning_date": "DATE",
+            "max_daily_capacity": "INTEGER",
+            "max_hourly_capacity_pieces": "INTEGER",
+            "model": "VARCHAR(32)",
+            "production_line": "VARCHAR(16)",
+            "location": "VARCHAR(16)",
+            "criticality": "VARCHAR(8)"
+          },
+          "rows_quarantined": 0
+        },
+        {
+          "code": "MARK",
+          "detail": "marqueurs dans _quality ; aucune valeur corrigée ni supprimée",
+          "counts": {}
+        },
+        {
+          "code": "IMPUTE",
+          "detail": "aucune imputation : une valeur absente reste NULL"
+        }
+      ]
+    },
+    "silver.releves_incidents": {
+      "source": "bronze.releves_incidents",
+      "rows": {
+        "rows_read": 1245,
+        "rows_written": 1245,
+        "rows_discarded": 0,
+        "rows_quarantined": 0
+      },
+      "steps": [
+        {
+          "code": "TYPE",
+          "detail": "valeur brute convertie vers le silver_type du contrat, sans arrondi ni troncature ; valeur qui ne tient pas -> quarantaine",
+          "columns": {
+            "incident_id": "VARCHAR(16)",
+            "date": "DATE",
+            "time": "TIME",
+            "machine_id": "VARCHAR(16)",
+            "severity": "SMALLINT",
+            "comment": "TEXT",
+            "shift": "VARCHAR(16)",
+            "type_surchauffe": "BOOLEAN",
+            "type_baisse_pression": "BOOLEAN",
+            "type_vibration": "BOOLEAN",
+            "type_bruit_mecanique": "BOOLEAN",
+            "type_surconsommation": "BOOLEAN",
+            "type_blocage_mecanique": "BOOLEAN",
+            "type_alarme_capteur": "BOOLEAN",
+            "type_arret_urgence": "BOOLEAN",
+            "type_defaut_qualite": "BOOLEAN"
+          },
+          "rows_quarantined": 0
+        },
+        {
+          "code": "DEL",
+          "columns": [
+            "operator_name",
+            "operator_badge"
+          ],
+          "detail": "colonnes non reprises en silver (minimisation, consigne 13)"
+        },
+        {
+          "code": "MERGE",
+          "target": "date_time",
+          "source": [
+            "date",
+            "time"
+          ],
+          "detail": "Fusion 'date time', horloge UTC declaree, aucune conversion."
+        },
+        {
+          "code": "NORM",
+          "target": "comment_norm",
+          "source": [
+            "comment"
+          ],
+          "detail": "Normalisation du commentaire libre (casse, espaces).",
+          "values_modified": 0
+        },
+        {
+          "code": "MARK",
+          "detail": "marqueurs dans _quality ; aucune valeur corrigée ni supprimée",
+          "counts": {
+            "_row:SUSPECTED_DUPLICATE": 2
+          }
+        },
+        {
+          "code": "IMPUTE",
+          "detail": "aucune imputation : une valeur absente reste NULL"
+        }
+      ]
+    },
+    "silver.maintenance": {
+      "source": "bronze.maintenance",
+      "rows": {
+        "rows_read": 115,
+        "rows_written": 115,
+        "rows_discarded": 0,
+        "rows_quarantined": 0
+      },
+      "steps": [
+        {
+          "code": "TYPE",
+          "detail": "valeur brute convertie vers le silver_type du contrat, sans arrondi ni troncature ; valeur qui ne tient pas -> quarantaine",
+          "columns": {
+            "maintenance_id": "INTEGER",
+            "machine_code": "VARCHAR(16)",
+            "maintenance_at": "TIMESTAMPTZ",
+            "maintenance_type": "VARCHAR(16)",
+            "action_type": "VARCHAR(32)",
+            "component": "VARCHAR(64)",
+            "description": "TEXT",
+            "related_incident_id": "VARCHAR(16)",
+            "duration_hours": "NUMERIC(6,2)"
+          },
+          "rows_quarantined": 0
+        },
+        {
+          "code": "MARK",
+          "detail": "marqueurs dans _quality ; aucune valeur corrigée ni supprimée",
+          "counts": {}
+        },
+        {
+          "code": "IMPUTE",
+          "detail": "aucune imputation : une valeur absente reste NULL"
+        }
+      ]
+    },
+    "silver.telemetry": {
+      "source": "bronze.telemetry",
+      "rows": {
+        "rows_read": 135626,
+        "rows_written": 134280,
+        "rows_discarded": 1346,
+        "rows_quarantined": 0
+      },
+      "steps": [
+        {
+          "code": "TYPE",
+          "detail": "valeur brute convertie vers le silver_type du contrat, sans arrondi ni troncature ; valeur qui ne tient pas -> quarantaine",
+          "columns": {
+            "machine_id": "VARCHAR(16)",
+            "timestamp": "TIMESTAMPTZ",
+            "temperature_c": "NUMERIC(6,3)",
+            "pressure_bar": "NUMERIC(7,3)",
+            "voltage_mean_v": "NUMERIC(7,3)",
+            "rotation_mean_rpm": "NUMERIC(8,3)",
+            "pieces_produced": "INTEGER"
+          },
+          "rows_quarantined": 0
+        },
+        {
+          "code": "DEDUP",
+          "rule": "FIRST par _row_number (lot le plus ancien d'abord)",
+          "key": [
+            "machine_id",
+            "timestamp"
+          ],
+          "rows_discarded": 1346,
+          "count_column": "n_measures",
+          "detail": "copies écartées inscrites dans silver.copies avec la ligne gardée"
+        },
+        {
+          "code": "MARK",
+          "detail": "marqueurs dans _quality ; aucune valeur corrigée ni supprimée",
+          "counts": {
+            "pieces_produced:OUT_OF_RANGE": 36784,
+            "pieces_produced:ZERO_OUTPUT_WHILE_RUNNING": 181,
+            "pressure_bar:OUTLIER_CANDIDATE": 1719,
+            "pressure_bar:OUT_OF_RANGE": 1,
+            "pressure_bar:SATURATED": 31,
+            "rotation_mean_rpm:OUTLIER_CANDIDATE": 1784,
+            "rotation_mean_rpm:SATURATED": 118,
+            "temperature_c:OUTLIER_CANDIDATE": 328,
+            "temperature_c:SATURATED": 24,
+            "voltage_mean_v:OUTLIER_CANDIDATE": 1320,
+            "voltage_mean_v:SATURATED": 12
+          }
+        },
+        {
+          "code": "IMPUTE",
+          "detail": "aucune imputation : une valeur absente reste NULL"
+        }
+      ]
+    }
+  }
+}

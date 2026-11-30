@@ -1,9 +1,10 @@
 """Environnement Alembic.
 
-- `target_metadata` est dérivée des contrats `config/bronze/*.yml`. Seules les
+- `target_metadata` est dérivée des contrats `config/bronze/*.yml` et de
+  `config/silver/silver.yml`. Seules les
   règles portant sur les contrats sont vérifiées : les fichiers de données ne
   sont pas nécessaires pour générer une migration. Un contrat invalide arrête tout.
-- Seul le schéma `bronze` est géré : les autres schémas ne sont jamais proposés
+- Seuls les schémas `bronze` et `silver` sont gérés : les autres ne sont jamais proposés
   à la suppression.
 - L'URL vient de `.env` (`indusense.settings`), ou d'une connexion fournie par
   l'appelant (tests) via `config.attributes["connection"]`.
@@ -14,6 +15,8 @@ from sqlalchemy import create_engine
 
 from indusense.bronze_tables import BRONZE_SCHEMA, buildMetadata
 from indusense.settings import Settings
+from indusense.silver_config import SilverConfig
+from indusense.silver_tables import SILVER_SCHEMA, buildSilverMetadata
 from indusense.validation import ContractValidator
 
 config = context.config
@@ -21,12 +24,15 @@ config = context.config
 _result = ContractValidator().validate(check_sources=False)
 if not _result.ok:
     raise SystemExit("contrats invalides, migration impossible :\n" + "\n".join(map(str, _result.issues)))
-target_metadata = buildMetadata(_result.contracts)
+_silver, _silver_issues = SilverConfig.load()
+if _silver_issues:
+    raise SystemExit("configuration silver invalide, migration impossible :\n" + "\n".join(map(str, _silver_issues)))
+target_metadata = [buildMetadata(_result.contracts), buildSilverMetadata(_result.contracts, _silver)]
 
 
 def include_name(name, type_, parent_names):
     if type_ == "schema":
-        return name == BRONZE_SCHEMA
+        return name in (BRONZE_SCHEMA, SILVER_SCHEMA)
     return True
 
 

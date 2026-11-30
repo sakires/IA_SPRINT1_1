@@ -1,9 +1,65 @@
 # Configuration du generateur silver.
 # Toute valeur marquee "a valider" est une hypothese de l'auteur, pas une regle metier confirmee.
-version: 1.0.0
+#
+# Marqueurs ecrits dans _quality ({colonne: [marqueurs]}) : ils QUALIFIENT une valeur,
+# ils ne la corrigent ni ne la suppriment jamais.
+#   OUT_OF_RANGE        hors de range (ou au-dessus de max_from)
+#   SATURATED           exactement egale a une valeur de saturation
+#   OUTLIER_CANDIDATE   hors de [Q1 - k.IQR, Q3 + k.IQR], calcule par machine
+#   OUT_OF_DOMAIN       hors de la liste des valeurs autorisees
+#   UNKNOWN_REFERENCE   reference vers une ligne absente de la table cible
+#   SUSPECTED_DUPLICATE meme contenu qu'une autre ligne (cle "_row")
+#   <nom de regle>      condition declaree dans rules
+#   IMPUTED_MEDIAN      valeur absente remplacee par la mediane (voir imputation)
+#   MISSING_HOUR_FILLED ligne creee pour une heure absente (cle "_row")
+#
+# Imputation : seulement pour la telemetrie, selon la regle de l'auteur (section imputation).
+# Partout ailleurs, une valeur absente reste NULL.
+version: 1.2.0
 kind: SILVER
 
 tables:
+  # Ordre de construction : une table est construite apres celles qu'elle reference.
+  machine:
+    source: bronze.machine
+    target: silver.machine
+    natural_key: [machine_code]
+    domains:
+      criticality: [LOW, MEDIUM, HIGH]               # CHECK du dump
+    ranges:
+      max_daily_capacity: {min: 1, max: null}        # CHECK du dump : > 0
+      max_hourly_capacity_pieces: {min: 1, max: null}
+
+  releves_incidents:
+    source: bronze.releves_incidents
+    target: silver.releves_incidents
+    natural_key: [incident_id]
+    # Minimisation (consigne 13) : l'identite de l'operateur ne sert pas a predire une panne.
+    # Decision de l'auteur : ni le nom (technicien) ni le badge ne passent en silver.
+    drop_columns: [operator_name, operator_badge]
+    domains:
+      shift: [matin, apres-midi, nuit]
+    references:
+      - {column: machine_id, table: machine, to: machine_code}
+    # Deux releves identiques (machine, minute, alertes, gravite, commentaire) : double saisie probable.
+    # Marques, pas supprimes : seul le metier peut dire s'il s'agit d'un meme incident.
+    suspected_duplicates:
+      columns: [machine_id, date, time, severity, comment, type_surchauffe, type_baisse_pression, type_vibration,
+                type_bruit_mecanique, type_surconsommation, type_blocage_mecanique, type_alarme_capteur,
+                type_arret_urgence, type_defaut_qualite]
+
+  maintenance:
+    source: bronze.maintenance
+    target: silver.maintenance
+    natural_key: [maintenance_id]
+    domains:
+      maintenance_type: [proactive, reactive]        # CHECK du dump
+    ranges:
+      duration_hours: {min: 0, max: null, min_exclusive: true}   # CHECK du dump : > 0
+    references:
+      - {column: machine_code, table: machine, to: machine_code}
+      - {column: related_incident_id, table: releves_incidents, to: incident_id}
+
   telemetry:
     source: bronze.telemetry
     target: silver.telemetry
@@ -11,15 +67,17 @@ tables:
 
     # Une ligne est une MOYENNE HORAIRE : les copies d'une meme heure sont des
     # retransmissions au bruit pres (ecart ~1 % de la variation horaire).
-    # Decision de l'auteur : on garde la premiere ligne du fichier.
+    # Decision de l'auteur : on garde la premiere ligne recue (lot le plus ancien, puis rang dans le fichier).
     deduplication:
       strategy: FIRST
       order_by: _row_number
       keep_count_as: n_measures
 
+    references:
+      - {column: machine_id, table: machine, to: machine_code}
+
     # Bornes par type de telemetrie.
-    # - range : en dehors -> OUT_OF_RANGE (marque, jamais corrige ni supprime) ;
-    #   null = pas de borne connue de ce cote.
+    # - range : en dehors -> OUT_OF_RANGE ; null = pas de borne connue de ce cote.
     # - saturation_values : valeur exactement egale -> SATURATED (capteur probablement en butee).
     # - max_from : borne haute lue dans une autre table, machine par machine.
     # - outliers : candidats statistiques par machine (IQR), marques OUTLIER_CANDIDATE.
@@ -51,10 +109,29 @@ tables:
         # capacite horaire declaree de chaque machine (consigne 01 : 27,4 % des heures au-dessus)
         max_from: {table: bronze.machine, column: max_hourly_capacity_pieces, join: [machine_id, machine_code]}
 
-  releves_incidents:
-    source: bronze.releves_incidents
-    target: silver.releves_incidents
-    natural_key: [incident_id]
-    # Minimisation (consigne 13) : l'identite de l'operateur ne sert pas a predire une panne.
-    # Decision de l'auteur : ni le nom (technicien) ni le badge ne passent en silver.
-    drop_columns: [operator_name, operator_badge]
+    # Decision de l'auteur. Les marqueurs sont calcules AVANT l'imputation, sur les seules valeurs observees :
+    # une valeur estimee ne peut pas etre declaree aberrante ou saturee.
+    imputation:
+      # Valeur absente dans une heure recue -> mediane de la machine (mediane basse : une valeur reellement observee).
+      missing_values:
+        method: MEDIAN
+        by: machine_id
+        columns: [temperature_c, pressure_bar, voltage_mean_v, rotation_mean_rpm, pieces_produced]
+      # Heure absente pour une machine (cadence horaire, sur toute la periode observee) -> ligne creee :
+      # temperature a la mediane de la machine, toutes les autres mesures a 0.
+      missing_hours:
+        time: timestamp
+        by: machine_id
+        frequency_hours: 1
+        fill:
+          temperature_c: MEDIAN
+          pressure_bar: 0
+          voltage_mean_v: 0
+          rotation_mean_rpm: 0
+          pieces_produced: 0
+
+    # Conditions metier (syntaxe pandas DataFrame.eval), marquees sur la colonne indiquee.
+    rules:
+      - name: ZERO_OUTPUT_WHILE_RUNNING        # a valider : machine en rotation mais aucune piece comptee
+        column: pieces_produced
+        when: "pieces_produced == 0 and rotation_mean_rpm >= 1500"

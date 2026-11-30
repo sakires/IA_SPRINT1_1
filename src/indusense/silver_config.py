@@ -14,6 +14,7 @@ Les marqueurs ne corrigent ni ne suppriment rien : ils qualifient une valeur.
 | `OUTLIER_CANDIDATE` | hors de [Q1 − k·IQR, Q3 + k·IQR], calculé par machine |
 """
 
+import hashlib
 import json
 from dataclasses import dataclass
 from pathlib import Path
@@ -33,20 +34,23 @@ SILVER_SCHEMA = PROJECT_ROOT / "config" / "schema" / "silver.schema.json"
 class SilverConfig:
     file: str
     document: dict
+    sha256: str = ""
+    """SHA-256 des octets du fichier : identifie la recette d'une exécution silver."""
 
     @classmethod
     def load(cls, path: str | Path = SILVER_CONFIG, schema_path: str | Path = SILVER_SCHEMA,
              repository: ContractRepository | None = None) -> tuple["SilverConfig | None", list[ContractIssue]]:
         """Charge et valide la configuration. Retourne (configuration ou None, problèmes)."""
         path = Path(path)
-        document = yaml.safe_load(path.read_text(encoding="utf-8"))
+        content = path.read_bytes()
+        document = yaml.safe_load(content.decode("utf-8"))
         validator = Draft202012Validator(json.loads(Path(schema_path).read_text(encoding="utf-8")))
         issues = [ContractIssue(path.name, ContractRepository._location(e.absolute_path), e.message)
                   for e in validator.iter_errors(document)]
         if not issues:
             contracts, _ = (repository or ContractRepository()).loadAll()
             issues = cls._checkAgainstBronze(path.name, document, {c.table: c for c in contracts})
-        return (None if issues else cls(path.name, document)), issues
+        return (None if issues else cls(path.name, document, hashlib.sha256(content).hexdigest())), issues
 
     @staticmethod
     def _checkAgainstBronze(name: str, document: dict, contracts: dict[str, Contract]) -> list[ContractIssue]:
@@ -71,6 +75,46 @@ class SilverConfig:
                 low, high = bounds["range"]["min"], bounds["range"]["max"]
                 if low is not None and high is not None and low > high:
                     issues.append(ContractIssue(name, f"{where}.sensors.{sensor}.range", f"min {low} > max {high}"))
+
+            def known(column: str, location: str) -> None:
+                if column not in columns:
+                    issues.append(ContractIssue(name, location, f"'{column}' absente de {contract.table}"))
+
+            for key in ("domains", "ranges"):
+                for column in spec.get(key, {}):
+                    known(column, f"{where}.{key}.{column}")
+            for index, column in enumerate(spec.get("suspected_duplicates", {}).get("columns", [])):
+                known(column, f"{where}.suspected_duplicates.columns[{index}]")
+            for index, rule in enumerate(spec.get("rules", [])):
+                known(rule["column"], f"{where}.rules[{index}].column")
+            imputation = spec.get("imputation", {})
+            if "missing_values" in imputation:
+                known(imputation["missing_values"]["by"], f"{where}.imputation.missing_values.by")
+                for index, column in enumerate(imputation["missing_values"]["columns"]):
+                    known(column, f"{where}.imputation.missing_values.columns[{index}]")
+            if "missing_hours" in imputation:
+                hours = imputation["missing_hours"]
+                known(hours["time"], f"{where}.imputation.missing_hours.time")
+                known(hours["by"], f"{where}.imputation.missing_hours.by")
+                for column in hours["fill"]:
+                    known(column, f"{where}.imputation.missing_hours.fill.{column}")
+                if spec["natural_key"] != [hours["by"], hours["time"]]:
+                    issues.append(ContractIssue(name, f"{where}.imputation.missing_hours",
+                                                f"la clé métier doit être [{hours['by']}, {hours['time']}] pour créer des heures"))
+            built = list(document["tables"])
+            for index, reference in enumerate(spec.get("references", [])):
+                location = f"{where}.references[{index}]"
+                known(reference["column"], f"{location}.column")
+                target = reference["table"]
+                if target not in document["tables"]:
+                    issues.append(ContractIssue(name, f"{location}.table", f"'{target}' n'est pas une table de la configuration"))
+                    continue
+                if built.index(target) >= built.index(table):
+                    issues.append(ContractIssue(name, f"{location}.table",
+                                                f"'{target}' doit être déclarée avant '{table}' (ordre de construction)"))
+                target_contract = contracts.get(document["tables"][target]["source"])
+                if target_contract and reference["to"] not in {c["target_name"] for c in target_contract.columns}:
+                    issues.append(ContractIssue(name, f"{location}.to", f"'{reference['to']}' absente de {target_contract.table}"))
         return issues
 
     # -- lecture ------------------------------------------------------------------------

@@ -136,7 +136,12 @@ derived_columns:
     operation: DEL
     operate_on_columns: [operator_name]
     silver_type: TEXT
-    description: Pseudonyme du nom supprime en silver (inutile a la prediction de panne ; le badge pseudonymise suffit).
+    description: Pseudonyme du nom supprime en silver (inutile a la prediction de panne).
+  - target_name: operator_badge_deleted
+    operation: DEL
+    operate_on_columns: [operator_badge]
+    silver_type: TEXT
+    description: Pseudonyme du badge supprime en silver (minimisation, consigne 13 ; voir config/silver/silver.yml).
   - target_name: comment_norm
     operation: NORM
     operate_on_columns: [comment]

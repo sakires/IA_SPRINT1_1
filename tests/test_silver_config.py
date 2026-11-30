@@ -60,3 +60,16 @@ def test_flags_mark_without_changing_values():
     assert flags[("rotation_mean_rpm", "SATURATED")].tolist() == [False, True, False, False, False]
     assert flags[("pieces_produced", "OUT_OF_RANGE")].tolist() == [False, False, True, False, False]
     pd.testing.assert_frame_equal(data, before)
+
+
+def test_tables_are_built_after_the_tables_they_reference(tmp_path):
+    def change(document):
+        tables = document["tables"]
+        document["tables"] = {"telemetry": tables["telemetry"], **{k: v for k, v in tables.items() if k != "telemetry"}}
+    config, issues = SilverConfig.load(_write(tmp_path, change))
+    assert [i.location for i in issues] == ["tables.telemetry.references[0].table"]
+
+
+def test_unknown_domain_column_is_rejected(tmp_path):
+    config, issues = SilverConfig.load(_write(tmp_path, lambda d: d["tables"]["machine"]["domains"].update(colour=["red"])))
+    assert [i.location for i in issues] == ["tables.machine.domains.colour"]

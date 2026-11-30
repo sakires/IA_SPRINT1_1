@@ -1,0 +1,538 @@
+{
+  "silver.machine": {
+    "rows": 15,
+    "natural_key": [
+      "machine_code"
+    ],
+    "columns": [
+      {
+        "name": "machine_code",
+        "silver_type": "VARCHAR(16)",
+        "from_bronze": "bronze.machine.machine_code_raw",
+        "derived": null,
+        "unit": null,
+        "description": "Code unique de la machine (MACH-01...).",
+        "nulls": 0,
+        "null_rate": 0.0,
+        "markers": {}
+      },
+      {
+        "name": "commissioning_date",
+        "silver_type": "DATE",
+        "from_bronze": "bronze.machine.commissioning_date_raw",
+        "derived": null,
+        "unit": null,
+        "description": "Date de mise en service.",
+        "nulls": 0,
+        "null_rate": 0.0,
+        "markers": {}
+      },
+      {
+        "name": "max_daily_capacity",
+        "silver_type": "INTEGER",
+        "from_bronze": "bronze.machine.max_daily_capacity_raw",
+        "derived": null,
+        "unit": "PIECE_PER_DAY",
+        "description": "Capacite maximale declaree, en pieces par jour.",
+        "nulls": 0,
+        "null_rate": 0.0,
+        "markers": {}
+      },
+      {
+        "name": "max_hourly_capacity_pieces",
+        "silver_type": "INTEGER",
+        "from_bronze": "bronze.machine.max_hourly_capacity_pieces_raw",
+        "derived": null,
+        "unit": "PIECE_PER_HOUR",
+        "description": "Capacite maximale declaree, en pieces par heure.",
+        "nulls": 0,
+        "null_rate": 0.0,
+        "markers": {}
+      },
+      {
+        "name": "model",
+        "silver_type": "VARCHAR(32)",
+        "from_bronze": "bronze.machine.model_raw",
+        "derived": null,
+        "unit": null,
+        "description": null,
+        "nulls": 0,
+        "null_rate": 0.0,
+        "markers": {}
+      },
+      {
+        "name": "production_line",
+        "silver_type": "VARCHAR(16)",
+        "from_bronze": "bronze.machine.production_line_raw",
+        "derived": null,
+        "unit": null,
+        "description": null,
+        "nulls": 0,
+        "null_rate": 0.0,
+        "markers": {}
+      },
+      {
+        "name": "location",
+        "silver_type": "VARCHAR(16)",
+        "from_bronze": "bronze.machine.location_raw",
+        "derived": null,
+        "unit": null,
+        "description": "Atelier d'implantation.",
+        "nulls": 0,
+        "null_rate": 0.0,
+        "markers": {}
+      },
+      {
+        "name": "criticality",
+        "silver_type": "VARCHAR(8)",
+        "from_bronze": "bronze.machine.criticality_raw",
+        "derived": null,
+        "unit": null,
+        "description": "LOW, MEDIUM ou HIGH.",
+        "nulls": 0,
+        "null_rate": 0.0,
+        "markers": {}
+      }
+    ]
+  },
+  "silver.releves_incidents": {
+    "rows": 1245,
+    "natural_key": [
+      "incident_id"
+    ],
+    "columns": [
+      {
+        "name": "incident_id",
+        "silver_type": "VARCHAR(16)",
+        "from_bronze": "bronze.releves_incidents.incident_id_raw",
+        "derived": null,
+        "unit": null,
+        "description": "Identifiant de l'incident (INC-xxxxxx), reference par bronze.maintenance.related_incident_id.",
+        "nulls": 0,
+        "null_rate": 0.0,
+        "markers": {}
+      },
+      {
+        "name": "date",
+        "silver_type": "DATE",
+        "from_bronze": "bronze.releves_incidents.date_raw",
+        "derived": null,
+        "unit": null,
+        "description": "Date de la declaration.",
+        "nulls": 0,
+        "null_rate": 0.0,
+        "markers": {}
+      },
+      {
+        "name": "time",
+        "silver_type": "TIME",
+        "from_bronze": "bronze.releves_incidents.time_raw",
+        "derived": null,
+        "unit": null,
+        "description": "Heure de la declaration (HH:MM), horloge UTC declaree.",
+        "nulls": 0,
+        "null_rate": 0.0,
+        "markers": {}
+      },
+      {
+        "name": "machine_id",
+        "silver_type": "VARCHAR(16)",
+        "from_bronze": "bronze.releves_incidents.machine_id_raw",
+        "derived": null,
+        "unit": null,
+        "description": "Code machine (MACH-01...), reference vers bronze.machine.machine_code.",
+        "nulls": 0,
+        "null_rate": 0.0,
+        "markers": {}
+      },
+      {
+        "name": "severity",
+        "silver_type": "SMALLINT",
+        "from_bronze": "bronze.releves_incidents.severity_raw",
+        "derived": null,
+        "unit": null,
+        "description": "Gravite declaree (echelle numerique).",
+        "nulls": 0,
+        "null_rate": 0.0,
+        "markers": {}
+      },
+      {
+        "name": "comment",
+        "silver_type": "TEXT",
+        "from_bronze": "bronze.releves_incidents.comment_raw",
+        "derived": null,
+        "unit": null,
+        "description": "Commentaire libre de l'operateur (peut citer des personnes).",
+        "nulls": 0,
+        "null_rate": 0.0,
+        "markers": {}
+      },
+      {
+        "name": "shift",
+        "silver_type": "VARCHAR(16)",
+        "from_bronze": "bronze.releves_incidents.shift_raw",
+        "derived": null,
+        "unit": null,
+        "description": "Equipe (matin, apres-midi, nuit).",
+        "nulls": 0,
+        "null_rate": 0.0,
+        "markers": {}
+      },
+      {
+        "name": "type_surchauffe",
+        "silver_type": "BOOLEAN",
+        "from_bronze": "bronze.releves_incidents.type_surchauffe_raw",
+        "derived": null,
+        "unit": null,
+        "description": null,
+        "nulls": 0,
+        "null_rate": 0.0,
+        "markers": {}
+      },
+      {
+        "name": "type_baisse_pression",
+        "silver_type": "BOOLEAN",
+        "from_bronze": "bronze.releves_incidents.type_baisse_pression_raw",
+        "derived": null,
+        "unit": null,
+        "description": null,
+        "nulls": 0,
+        "null_rate": 0.0,
+        "markers": {}
+      },
+      {
+        "name": "type_vibration",
+        "silver_type": "BOOLEAN",
+        "from_bronze": "bronze.releves_incidents.type_vibration_raw",
+        "derived": null,
+        "unit": null,
+        "description": null,
+        "nulls": 0,
+        "null_rate": 0.0,
+        "markers": {}
+      },
+      {
+        "name": "type_bruit_mecanique",
+        "silver_type": "BOOLEAN",
+        "from_bronze": "bronze.releves_incidents.type_bruit_mecanique_raw",
+        "derived": null,
+        "unit": null,
+        "description": null,
+        "nulls": 0,
+        "null_rate": 0.0,
+        "markers": {}
+      },
+      {
+        "name": "type_surconsommation",
+        "silver_type": "BOOLEAN",
+        "from_bronze": "bronze.releves_incidents.type_surconsommation_raw",
+        "derived": null,
+        "unit": null,
+        "description": null,
+        "nulls": 0,
+        "null_rate": 0.0,
+        "markers": {}
+      },
+      {
+        "name": "type_blocage_mecanique",
+        "silver_type": "BOOLEAN",
+        "from_bronze": "bronze.releves_incidents.type_blocage_mecanique_raw",
+        "derived": null,
+        "unit": null,
+        "description": null,
+        "nulls": 0,
+        "null_rate": 0.0,
+        "markers": {}
+      },
+      {
+        "name": "type_alarme_capteur",
+        "silver_type": "BOOLEAN",
+        "from_bronze": "bronze.releves_incidents.type_alarme_capteur_raw",
+        "derived": null,
+        "unit": null,
+        "description": null,
+        "nulls": 0,
+        "null_rate": 0.0,
+        "markers": {}
+      },
+      {
+        "name": "type_arret_urgence",
+        "silver_type": "BOOLEAN",
+        "from_bronze": "bronze.releves_incidents.type_arret_urgence_raw",
+        "derived": null,
+        "unit": null,
+        "description": null,
+        "nulls": 0,
+        "null_rate": 0.0,
+        "markers": {}
+      },
+      {
+        "name": "type_defaut_qualite",
+        "silver_type": "BOOLEAN",
+        "from_bronze": "bronze.releves_incidents.type_defaut_qualite_raw",
+        "derived": null,
+        "unit": null,
+        "description": null,
+        "nulls": 0,
+        "null_rate": 0.0,
+        "markers": {}
+      },
+      {
+        "name": "date_time",
+        "silver_type": "TIMESTAMPTZ",
+        "from_bronze": null,
+        "derived": "MERGE(date, time)",
+        "unit": null,
+        "description": "Fusion 'date time', horloge UTC declaree, aucune conversion.",
+        "nulls": 0,
+        "null_rate": 0.0,
+        "markers": {}
+      },
+      {
+        "name": "comment_norm",
+        "silver_type": "TEXT",
+        "from_bronze": null,
+        "derived": "NORM(comment)",
+        "unit": null,
+        "description": "Normalisation du commentaire libre (casse, espaces).",
+        "nulls": 0,
+        "null_rate": 0.0,
+        "markers": {}
+      }
+    ]
+  },
+  "silver.maintenance": {
+    "rows": 115,
+    "natural_key": [
+      "maintenance_id"
+    ],
+    "columns": [
+      {
+        "name": "maintenance_id",
+        "silver_type": "INTEGER",
+        "from_bronze": "bronze.maintenance.maintenance_id_raw",
+        "derived": null,
+        "unit": null,
+        "description": null,
+        "nulls": 0,
+        "null_rate": 0.0,
+        "markers": {}
+      },
+      {
+        "name": "machine_code",
+        "silver_type": "VARCHAR(16)",
+        "from_bronze": "bronze.maintenance.machine_code_raw",
+        "derived": null,
+        "unit": null,
+        "description": "Reference vers bronze.machine.",
+        "nulls": 0,
+        "null_rate": 0.0,
+        "markers": {}
+      },
+      {
+        "name": "maintenance_at",
+        "silver_type": "TIMESTAMPTZ",
+        "from_bronze": "bronze.maintenance.maintenance_at_raw",
+        "derived": null,
+        "unit": null,
+        "description": "Debut de l'intervention, horloge UTC.",
+        "nulls": 0,
+        "null_rate": 0.0,
+        "markers": {}
+      },
+      {
+        "name": "maintenance_type",
+        "silver_type": "VARCHAR(16)",
+        "from_bronze": "bronze.maintenance.maintenance_type_raw",
+        "derived": null,
+        "unit": null,
+        "description": "proactive (planifiee) ou reactive (apres panne).",
+        "nulls": 0,
+        "null_rate": 0.0,
+        "markers": {}
+      },
+      {
+        "name": "action_type",
+        "silver_type": "VARCHAR(32)",
+        "from_bronze": "bronze.maintenance.action_type_raw",
+        "derived": null,
+        "unit": null,
+        "description": null,
+        "nulls": 0,
+        "null_rate": 0.0,
+        "markers": {}
+      },
+      {
+        "name": "component",
+        "silver_type": "VARCHAR(64)",
+        "from_bronze": "bronze.maintenance.component_raw",
+        "derived": null,
+        "unit": null,
+        "description": null,
+        "nulls": 0,
+        "null_rate": 0.0,
+        "markers": {}
+      },
+      {
+        "name": "description",
+        "silver_type": "TEXT",
+        "from_bronze": "bronze.maintenance.description_raw",
+        "derived": null,
+        "unit": null,
+        "description": null,
+        "nulls": 0,
+        "null_rate": 0.0,
+        "markers": {}
+      },
+      {
+        "name": "related_incident_id",
+        "silver_type": "VARCHAR(16)",
+        "from_bronze": "bronze.maintenance.related_incident_id_raw",
+        "derived": null,
+        "unit": null,
+        "description": "Incident a l'origine d'une intervention reactive (INC-xxxxxx), sinon vide.",
+        "nulls": 90,
+        "null_rate": 0.782609,
+        "markers": {}
+      },
+      {
+        "name": "duration_hours",
+        "silver_type": "NUMERIC(6,2)",
+        "from_bronze": "bronze.maintenance.duration_hours_raw",
+        "derived": null,
+        "unit": "HOUR",
+        "description": null,
+        "nulls": 0,
+        "null_rate": 0.0,
+        "markers": {}
+      }
+    ]
+  },
+  "silver.telemetry": {
+    "rows": 134280,
+    "natural_key": [
+      "machine_id",
+      "timestamp"
+    ],
+    "columns": [
+      {
+        "name": "machine_id",
+        "silver_type": "VARCHAR(16)",
+        "from_bronze": "bronze.telemetry.machine_id_raw",
+        "derived": null,
+        "unit": null,
+        "description": "Code machine (MACH-01...), reference vers bronze.machine.machine_code.",
+        "nulls": 0,
+        "null_rate": 0.0,
+        "markers": {}
+      },
+      {
+        "name": "timestamp",
+        "silver_type": "TIMESTAMPTZ",
+        "from_bronze": "bronze.telemetry.timestamp_raw",
+        "derived": null,
+        "unit": null,
+        "description": "Heure de la mesure, sans fuseau dans la source ; horloge UTC declaree (etiquetee, jamais convertie).",
+        "nulls": 0,
+        "null_rate": 0.0,
+        "markers": {}
+      },
+      {
+        "name": "temperature_c",
+        "silver_type": "NUMERIC(6,3)",
+        "from_bronze": "bronze.telemetry.temperature_c_raw",
+        "derived": null,
+        "unit": "CELSIUS",
+        "description": "Temperature moyenne. Valeurs vides dans la source.",
+        "nulls": 0,
+        "null_rate": 0.0,
+        "markers": {
+          "IMPUTED_MEDIAN": 882,
+          "OUTLIER_CANDIDATE": 328,
+          "SATURATED": 24
+        }
+      },
+      {
+        "name": "pressure_bar",
+        "silver_type": "NUMERIC(7,3)",
+        "from_bronze": "bronze.telemetry.pressure_bar_raw",
+        "derived": null,
+        "unit": "BAR",
+        "description": "Pression moyenne. Valeurs vides dans la source.",
+        "nulls": 0,
+        "null_rate": 0.0,
+        "markers": {
+          "IMPUTED_MEDIAN": 982,
+          "OUTLIER_CANDIDATE": 1719,
+          "OUT_OF_RANGE": 1,
+          "SATURATED": 31
+        }
+      },
+      {
+        "name": "voltage_mean_v",
+        "silver_type": "NUMERIC(7,3)",
+        "from_bronze": "bronze.telemetry.voltage_mean_v_raw",
+        "derived": null,
+        "unit": "VOLT",
+        "description": "Tension moyenne.",
+        "nulls": 0,
+        "null_rate": 0.0,
+        "markers": {
+          "OUTLIER_CANDIDATE": 1320,
+          "SATURATED": 12
+        }
+      },
+      {
+        "name": "rotation_mean_rpm",
+        "silver_type": "NUMERIC(8,3)",
+        "from_bronze": "bronze.telemetry.rotation_mean_rpm_raw",
+        "derived": null,
+        "unit": "RPM",
+        "description": "Vitesse de rotation moyenne. Valeurs vides dans la source.",
+        "nulls": 0,
+        "null_rate": 0.0,
+        "markers": {
+          "IMPUTED_MEDIAN": 948,
+          "OUTLIER_CANDIDATE": 1784,
+          "SATURATED": 118
+        }
+      },
+      {
+        "name": "pieces_produced",
+        "silver_type": "INTEGER",
+        "from_bronze": "bronze.telemetry.pieces_produced_raw",
+        "derived": null,
+        "unit": "PIECE",
+        "description": "Pieces produites sur l'heure.",
+        "nulls": 0,
+        "null_rate": 0.0,
+        "markers": {
+          "OUT_OF_RANGE": 36784,
+          "ZERO_OUTPUT_WHILE_RUNNING": 181
+        }
+      },
+      {
+        "name": "n_measures",
+        "silver_type": "SMALLINT",
+        "from_bronze": null,
+        "derived": null,
+        "unit": null,
+        "description": "nombre de lignes bronze reçues pour la clé (0 = heure créée)",
+        "nulls": 0,
+        "null_rate": 0.0,
+        "markers": {}
+      },
+      {
+        "name": "is_imputed",
+        "silver_type": "BOOLEAN",
+        "from_bronze": null,
+        "derived": null,
+        "unit": null,
+        "description": "au moins une valeur estimée sur la ligne",
+        "nulls": 0,
+        "null_rate": 0.0,
+        "markers": {}
+      }
+    ]
+  }
+}
