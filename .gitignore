@@ -16,3 +16,6 @@ wheels/
 # Secrets et donnees sources (donnees personnelles)
 .env
 Datas/
+
+# Etudes Optuna (resultats locaux, regenerables)
+artifacts/optuna/

@@ -12,7 +12,7 @@ Un **hyperparamètre** est un réglage que je choisis avant l'entraînement, et 
 
 Dans [Sprint2.ipynb](Sprint2.ipynb), la forêt est réglée à la main (`min_samples_leaf=20`) et elle surapprend : F1 de 0,95 en train contre 0,55 en validation. Il faut donc chercher de meilleurs réglages, et les trois méthodes ci-dessous diffèrent par **la façon de choisir les combinaisons à essayer**.
 
-**Ce qu'une combinaison coûte dans mon cas.** J'ai mesuré qu'un entraînement de la forêt (300 arbres) sur le train complet (93 990 heures × 88 features) prend **70 à 80 secondes** sur 8 cœurs. Avec une validation croisée temporelle en 4 découpages (`TimeSeriesSplit`), chaque combinaison demande l'équivalent de 2 entraînements complets (sur 1/5, 2/5, 3/5 puis 4/5 du train), soit **environ 2 min 30**. Chaque essai est donc cher, et c'est ce qui décide du choix.
+**Ce qu'une combinaison coûte dans mon cas.** Un entraînement de la forêt de la section 9 (300 arbres, 9 features par coupure) sur le train complet (93 990 heures × 88 features) prend 70 à 80 secondes sur 8 cœurs. Avec une validation croisée temporelle en 4 découpages (`TimeSeriesSplit`), chaque combinaison demande l'équivalent de 2 entraînements complets (sur 1/5, 2/5, 3/5 puis 4/5 du train). Pendant la recherche réelle (forêts de 100 arbres, jusqu'à 44 features par coupure), j'ai mesuré **75 s en moyenne par essai complet, de 30 s à 2 min 20** selon le réglage. Chaque essai est donc cher, et c'est ce qui décide du choix.
 
 ## 2. Les trois méthodes
 
@@ -27,8 +27,8 @@ Dans [Sprint2.ipynb](Sprint2.ipynb), la forêt est réglée à la main (`min_sam
 
 **Principe.** Je donne une **distribution** pour chaque hyperparamètre (par exemple « entier entre 5 et 300, sur une échelle logarithmique »), et la méthode tire au hasard un nombre fixé de combinaisons (`n_iter`).
 
-- **Avantages** : je choisis le budget (`n_iter=40`) quel que soit le nombre d'hyperparamètres. Chaque essai teste une valeur **différente** de chaque hyperparamètre, donc elle explore beaucoup mieux ceux qui comptent vraiment (c'est le résultat classique de Bergstra et Bengio, 2012). Elle accepte des valeurs continues, elle est intégrée à scikit-learn, et ses essais sont **indépendants**, donc faciles à lancer en parallèle.
-- **Limites** : elle **n'apprend rien** des essais précédents. Le 40ᵉ tirage peut retomber dans une zone dont on sait déjà qu'elle est mauvaise. Avec un petit budget, elle peut manquer de peu la bonne zone, et il n'y a aucune garantie de couverture.
+- **Avantages** : je choisis le budget (`n_iter=30`) quel que soit le nombre d'hyperparamètres. Chaque essai teste une valeur **différente** de chaque hyperparamètre, donc elle explore beaucoup mieux ceux qui comptent vraiment (c'est le résultat classique de Bergstra et Bengio, 2012). Elle accepte des valeurs continues, elle est intégrée à scikit-learn, et ses essais sont **indépendants**, donc faciles à lancer en parallèle.
+- **Limites** : elle **n'apprend rien** des essais précédents. Le 30ᵉ tirage peut retomber dans une zone dont on sait déjà qu'elle est mauvaise. Avec un petit budget, elle peut manquer de peu la bonne zone, et il n'y a aucune garantie de couverture.
 
 ### Optuna (optimisation bayésienne)
 
@@ -52,15 +52,15 @@ On écrit une fonction `objective(trial)` qui tire les hyperparamètres (`trial.
 | Dépendance | scikit-learn | scikit-learn | `optuna` en plus |
 | Reproductibilité | totale | avec `random_state` | avec une graine du *sampler* (en séquentiel) |
 | Adaptée à | 1 ou 2 hyperparamètres, peu de valeurs | budget moyen, essais peu chers | **essais chers**, plusieurs hyperparamètres |
-| Coût estimé dans mon cas | 625 × 2,5 min ≈ **26 h** | 40 × 2,5 min ≈ **1 h 40** | 40 essais, dont certains élagués ≈ **1 h à 1 h 20** |
+| Coût dans mon cas | 625 × 75 s ≈ **13 h** (estimé) | 30 × 75 s ≈ **38 min** (estimé) | 30 essais, dont 9 élagués : **30 min** (mesuré) |
 
-*Les durées de la dernière ligne sont des estimations tirées de la mesure de la section 1, pas des mesures de recherches réelles.*
+*Pour Grid Search et Randomized Search, les durées sont des estimations tirées de la durée moyenne mesurée d'un essai complet (75 s). Pour Optuna, c'est la durée réelle de la recherche. L'élagage a économisé environ 7 min : les 9 essais arrêtés ont duré 27 s en moyenne au lieu de 75 s.*
 
 ## 4. Mon choix : Optuna
 
 J'ai choisi **Optuna** pour régler la Random Forest, pour quatre raisons liées à mon cas.
 
-**1. Chaque essai coûte environ 2 min 30.** C'est la situation pour laquelle l'optimisation bayésienne est faite : quand un essai est cher, il vaut mieux réfléchir avant de le lancer. Une grille raisonnable (4 hyperparamètres × 5 valeurs) demanderait plus d'une journée de calcul. Avec un budget d'environ 40 essais, Optuna concentre ses tirages sur les bonnes zones au lieu de les répartir au hasard.
+**1. Chaque essai coûte environ 1 min 15, et le TP dure 1 h.** C'est la situation pour laquelle l'optimisation bayésienne est faite : quand un essai est cher et le budget serré, il vaut mieux réfléchir avant de le lancer. Une grille raisonnable (4 hyperparamètres × 5 valeurs) demanderait environ 13 h de calcul. Avec un budget de 30 essais, Optuna concentre ses tirages sur les bonnes zones au lieu de les répartir au hasard.
 
 **2. L'élagage tombe bien avec la validation croisée temporelle.** Avec `TimeSeriesSplit`, le premier découpage entraîne sur 1/5 du train, le dernier sur 4/5 : les premiers découpages sont **les moins chers**. Je fais remonter à Optuna le score obtenu après chaque découpage (`trial.report`). Un réglage visiblement mauvais est alors arrêté après les découpages bon marché, avant de payer les plus chers.
 
@@ -68,17 +68,17 @@ J'ai choisi **Optuna** pour régler la Random Forest, pour quatre raisons liées
 
 **4. Les hyperparamètres à régler sont continus et interagissent.** `min_samples_leaf`, `max_depth`, `max_features` et `max_samples` agissent tous sur le surapprentissage, et leurs effets se compensent : une feuille plus grosse joue le même rôle qu'un arbre moins profond. Une grille ne voit que les valeurs listées. Optuna explore des valeurs continues et apprend quelles combinaisons vont ensemble.
 
-**Ce que j'accepte en échange :** ajouter une dépendance, écrire une fonction `objective`, et limiter le nombre d'essais (environ 40) pour ne pas surapprendre la validation croisée. La validation et le test restent en dehors de la recherche : ils servent à vérifier le réglage trouvé, pas à le choisir.
+**Ce que j'accepte en échange :** ajouter une dépendance, écrire une fonction `objective`, et limiter le nombre d'essais (30, imposé par l'heure de TP), ce qui limite aussi le risque de surapprendre la validation croisée. La validation et le test restent en dehors de la recherche : ils servent à vérifier le réglage trouvé, pas à le choisir.
 
 **Où je garderais une grille.** Pour le **seuil de décision**, un seul paramètre entre 0 et 1, une grille fine (de 0,05 à 0,60 par pas de 0,01) suffit et ne coûte rien. Il n'y a pas de modèle à réentraîner, juste un seuil à appliquer à des probabilités déjà calculées. Optuna ne servirait à rien là.
 
-## 5. Mise en œuvre prévue
+## 5. Mise en œuvre (section 10 du notebook)
 
 - **Données** : le train seulement, **trié par `window_start`** avant `TimeSeriesSplit`. Le gold est trié par machine puis par heure : sans ce tri, les découpages couperaient par machine et non dans le temps.
 - **Pipeline** : imputation puis forêt dans le même `Pipeline`, pour que la médiane soit recalculée sur chaque découpage, sans fuite d'information.
-- **Objectif** : la **PR-AUC moyenne** sur les découpages. Elle juge le classement des heures à risque sans dépendre du seuil. Le seuil est choisi ensuite, séparément, avec le F2 (voir les pistes d'amélioration du notebook).
-- **Espace de recherche** : `min_samples_leaf` de 5 à 300 (échelle log), `max_depth` de 6 à 30 ou sans limite, `max_features` de 0,05 à 0,5, `max_samples` de 0,3 à 1,0. `n_estimators` reste à 300, car ajouter des arbres ne fait pas surapprendre une forêt.
-- **Optuna** : `TPESampler(seed=0)` pour la reproductibilité, `MedianPruner(n_startup_trials=5, n_warmup_steps=1)` pour ne rien élaguer avant 5 essais complets ni avant le 2ᵉ découpage, budget d'environ 40 essais.
+- **Objectif** : la **PR-AUC moyenne** sur les découpages. Elle juge le classement des heures à risque sans dépendre du seuil. Le seuil est choisi ensuite, séparément, pour atteindre le rappel visé (section 11 du notebook).
+- **Espace de recherche** : `min_samples_leaf` de 5 à 300 (échelle log), `max_depth` de 6 à 30 ou sans limite, `max_features` de 0,05 à 0,5, `max_samples` de 0,3 à 1,0. `n_estimators` n'est pas recherché, car ajouter des arbres ne fait pas surapprendre une forêt : 100 arbres pendant la recherche pour tenir dans l'heure (assez pour classer les réglages entre eux), puis 300 pour le réentraînement final.
+- **Optuna** : `TPESampler(seed=0)` pour la reproductibilité, `MedianPruner(n_startup_trials=5, n_warmup_steps=1)` pour ne rien élaguer avant 5 essais complets ni avant le 2ᵉ découpage. Budget de 30 essais, avec un garde-fou `timeout` de 45 min. Les essais sont enregistrés dans une base SQLite (`artifacts/optuna/rf_sprint2.db`), pour reprendre après un plantage et relire les résultats sans relancer.
 - **Vérification** : réentraîner sur tout le train avec les meilleurs réglages, mesurer sur la validation, puis sur le test **une seule fois**, à la fin.
 
 ```python
@@ -98,7 +98,7 @@ def objective(trial):
     )
     model = Pipeline([
         ("imputation", make_imputer()),
-        ("modele", RandomForestClassifier(n_estimators=300, class_weight="balanced_subsample",
+        ("modele", RandomForestClassifier(n_estimators=100, class_weight="balanced_subsample",
                                           n_jobs=-1, random_state=0, **params)),
     ])
     fold_scores = []
@@ -114,7 +114,7 @@ def objective(trial):
 study = optuna.create_study(direction="maximize",
                             sampler=optuna.samplers.TPESampler(seed=0),
                             pruner=optuna.pruners.MedianPruner(n_startup_trials=5, n_warmup_steps=1))
-study.optimize(objective, n_trials=40)
+study.optimize(objective, n_trials=30, timeout=45 * 60)
 study.best_params
 ```
 
@@ -122,4 +122,6 @@ study.best_params
 
 - **Grid Search** : tout essayer sur une grille. Idéale pour 1 ou 2 paramètres, intenable au-delà.
 - **Randomized Search** : tirer au hasard avec un budget fixe. Simple et efficace, mais elle n'apprend rien de ses essais.
-- **Optuna** : chaque essai profite des précédents, et les mauvais sont arrêtés tôt. C'est le bon choix quand chaque essai est cher, ce qui est mon cas : environ 2 min 30 par combinaison pour la Random Forest.
+- **Optuna** : chaque essai profite des précédents, et les mauvais sont arrêtés tôt. C'est le bon choix quand chaque essai est cher, ce qui est mon cas : environ 1 min 15 par combinaison pour la Random Forest, avec 1 h de TP.
+
+Les résultats de la recherche (meilleur réglage, avant/après sur le test, surapprentissage, seuil de décision) sont dans [synthese_optimisation.md](synthese_optimisation.md).

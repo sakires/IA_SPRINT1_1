@@ -40,17 +40,17 @@ panels = [
      "Essaie TOUTES les combinaisons\nd'une grille de valeurs.",
      ["+ exhaustive sur la grille", "+ simple, 100 % reproductible"],
      ["− explose : 5 valeurs × 4 params = 625", "− ne voit que les valeurs listées"],
-     "≈ 26 h"),
+     "625 essais ≈ 13 h"),
     ("Randomized Search", "RandomizedSearchCV", ORANGE, pts_rand, None,
      "Tire N combinaisons AU HASARD\ndans des distributions.",
      ["+ budget fixe (n_iter)", "+ valeurs continues, parallèle facile"],
      ["− n'apprend rien des essais passés", "− peut rater la bonne zone"],
-     "≈ 1 h 40"),
+     "30 essais ≈ 38 min"),
     ("Optuna", "TPE + élagage", AQUA, pts_opt, pruned,
      "Choisit chaque essai d'après les\nPRÉCÉDENTS ; arrête les mauvais tôt.",
      ["+ se concentre sur les bonnes zones", "+ élagage = calcul économisé"],
      ["− dépendance en plus, plus de code", "− séquentiel ; risque de surapprendre la CV"],
-     "≈ 1 h – 1 h 20"),
+     "30 essais : 30 min (mesuré)"),
 ]
 
 H = 10.6  # hauteur en pouces ; les positions verticales se donnent en pouces depuis le haut
@@ -143,8 +143,8 @@ for i, (name, sub, color, pts, prn, definition, pros, cons, cost) in enumerate(p
     fig.text(left + 0.024, Y(y + 0.1), SNIPPETS[i], fontsize=7.2, va="top", family="DejaVu Sans Mono",
              color=INK, linespacing=1.38)
     y += box_h + 0.16
-    fig.text(left + 0.02, Y(y), "Coût estimé chez nous :", fontsize=9.5, va="top", color=INK2)
-    fig.text(left + 0.165, Y(y), cost, fontsize=9.5, va="top", weight="bold")
+    fig.text(left + 0.02, Y(y), "Coût chez nous :", fontsize=9.5, va="top", color=INK2)
+    fig.text(left + 0.115, Y(y), cost, fontsize=9.5, va="top", weight="bold")
 
 # Bandeau : mon choix
 top, h = 9.25, 1.18
@@ -153,7 +153,7 @@ fig.patches.append(FancyBboxPatch((0.04, Y(top + h)), 0.92, h / H, boxstyle="rou
 fig.patches.append(FancyBboxPatch((0.04, Y(top + h)), 0.006, h / H, boxstyle="square,pad=0",
                                   transform=fig.transFigure, color=AQUA))
 fig.text(0.06, Y(top + 0.3), "Mon choix pour la Random Forest : Optuna", fontsize=12.5, weight="bold")
-fig.text(0.06, Y(top + 0.56), "Un essai coûte ≈ 2 min 30 (forêt de 300 arbres, 4 découpages TimeSeriesSplit)  →  "
+fig.text(0.06, Y(top + 0.56), "Un essai coûte ≈ 1 min 15 (forêt de 100 arbres, 4 découpages TimeSeriesSplit) et le TP dure 1 h  →  "
          "chaque essai doit profiter des précédents.", fontsize=9.8)
 fig.text(0.06, Y(top + 0.79), "Les 1ers découpages sont les moins chers  →  l'élagage coupe tôt.     La forêt occupe déjà "
          "les 8 cœurs  →  le séquentiel ne coûte rien.", fontsize=9.8)
