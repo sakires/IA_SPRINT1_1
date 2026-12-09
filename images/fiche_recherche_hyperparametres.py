@@ -28,7 +28,7 @@ def score(x, y):
 
 
 rng = np.random.default_rng(3)
-pts_grid = np.array([(x, y) for x in np.linspace(0.85, 2.35, 5) for y in np.linspace(0.1, 0.45, 5)])
+pts_grid = np.array([(x, y) for x in np.log10([5, 20, 50, 100, 300]) for y in [0.1, 0.2, 0.3, 0.4, 0.5]])  # = la grille déclarée
 pts_rand = np.column_stack([rng.uniform(0.75, 2.45, 25), rng.uniform(0.07, 0.48, 25)])
 explore = np.column_stack([rng.uniform(0.7, 2.5, 7), rng.uniform(0.05, 0.5, 7)])
 exploit = np.column_stack([rng.normal(OPT[0], 0.18, 18), rng.normal(OPT[1], 0.045, 18)])
@@ -53,20 +53,57 @@ panels = [
      "≈ 1 h – 1 h 20"),
 ]
 
-fig = plt.figure(figsize=(13, 8.6), dpi=150, facecolor="white")
-fig.text(0.04, 0.955, "Régler des hyperparamètres : 3 façons de choisir les essais", fontsize=18, weight="bold")
-fig.text(0.04, 0.922, "Même budget de 25 essais sur 2 hyperparamètres. Fond : paysage de score illustratif "
+H = 10.6  # hauteur en pouces ; les positions verticales se donnent en pouces depuis le haut
+
+
+def Y(inches):
+    return 1 - inches / H
+
+
+SNIPPETS = [
+    'grid = {"modele__min_samples_leaf":\n'
+    '            [5, 20, 50, 100, 300],\n'
+    '        "modele__max_features":\n'
+    '            [0.1, 0.2, 0.3, 0.4, 0.5]}\n'
+    'search = GridSearchCV(pipe, grid,\n'
+    '    cv=TimeSeriesSplit(4),\n'
+    '    scoring="average_precision")\n'
+    '# 5 × 5 = 25 essais, tous lancés',
+
+    'dists = {"modele__min_samples_leaf":\n'
+    '             randint(5, 301),\n'
+    '         "modele__max_features":\n'
+    '             uniform(0.05, 0.45)}  # 0,05→0,5\n'
+    'search = RandomizedSearchCV(pipe, dists,\n'
+    '    n_iter=25, cv=TimeSeriesSplit(4),\n'
+    '    scoring="average_precision",\n'
+    '    random_state=0)',
+
+    'def objective(trial):\n'
+    '    leaf = trial.suggest_int(\n'
+    '        "min_samples_leaf", 5, 300, log=True)\n'
+    '    feat = trial.suggest_float(\n'
+    '        "max_features", 0.05, 0.5)\n'
+    '    ...  # CV + trial.report / should_prune\n'
+    '    return pr_auc_moyenne\n'
+    'study = optuna.create_study(direction="maximize")\n'
+    'study.optimize(objective, n_trials=25)',
+]
+
+fig = plt.figure(figsize=(13, H), dpi=150, facecolor="white")
+fig.text(0.04, Y(0.39), "Régler des hyperparamètres : 3 façons de choisir les essais", fontsize=18, weight="bold")
+fig.text(0.04, Y(0.67), "Même budget de 25 essais sur 2 hyperparamètres. Fond : paysage de score illustratif "
          "(plus foncé = meilleure PR-AUC), ★ = meilleur réglage.", fontsize=10.5, color=INK2)
 
 for i, (name, sub, color, pts, prn, definition, pros, cons, cost) in enumerate(panels):
     left = 0.04 + i * 0.32
     # En-tête : pastille de couleur + nom en encre de texte
-    fig.patches.append(FancyBboxPatch((left, 0.855), 0.012, 0.03, boxstyle="round,pad=0,rounding_size=0.003",
+    fig.patches.append(FancyBboxPatch((left, Y(1.29)), 0.012, 0.26 / H, boxstyle="round,pad=0,rounding_size=0.003",
                                       transform=fig.transFigure, color=color))
-    fig.text(left + 0.02, 0.858, name, fontsize=14.5, weight="bold")
-    fig.text(left + 0.02, 0.835, sub, fontsize=9.5, color=INK2, family="DejaVu Sans Mono")
+    fig.text(left + 0.02, Y(1.26), name, fontsize=14.5, weight="bold")
+    fig.text(left + 0.02, Y(1.47), sub, fontsize=9.5, color=INK2, family="DejaVu Sans Mono")
 
-    ax = fig.add_axes([left + 0.02, 0.50, 0.25, 0.30])
+    ax = fig.add_axes([left + 0.02, Y(4.3), 0.25, 2.58 / H])
     ax.contourf(XX, YY, score(XX, YY), levels=[-1, 0.53, 0.57, 0.595, 1], colors=RAMP)
     if prn is None:
         ax.scatter(pts[:, 0], pts[:, 1], s=46, color=color, edgecolor="white", linewidth=1.5, zorder=3, clip_on=False)
@@ -88,26 +125,40 @@ for i, (name, sub, color, pts, prn, definition, pros, cons, cost) in enumerate(p
     for s in ax.spines.values():
         s.set_color(GRID)
 
-    y = 0.42
-    fig.text(left + 0.02, y, definition, fontsize=10.5, weight="bold", va="top", linespacing=1.35)
-    y -= 0.075
+    y = 4.95
+    fig.text(left + 0.02, Y(y), definition, fontsize=10.5, weight="bold", va="top", linespacing=1.35)
+    y += 0.62
     for line in pros + cons:
-        fig.text(left + 0.02, y, line, fontsize=9.5, va="top", color=INK)
-        y -= 0.03
-    fig.text(left + 0.02, y - 0.012, "Coût estimé chez nous :", fontsize=9.5, va="top", color=INK2)
-    fig.text(left + 0.165, y - 0.012, cost, fontsize=9.5, va="top", weight="bold")
+        fig.text(left + 0.02, Y(y), line, fontsize=9.5, va="top", color=INK)
+        y += 0.26
+
+    # Exemple de déclaration
+    y += 0.08
+    fig.text(left + 0.02, Y(y), "Exemple de déclaration", fontsize=9, va="top", color=INK2, weight="bold")
+    y += 0.24
+    box_h = 1.45
+    fig.patches.append(FancyBboxPatch((left + 0.015, Y(y + box_h)), 0.272, box_h / H,
+                                      boxstyle="round,pad=0,rounding_size=0.006", transform=fig.transFigure,
+                                      facecolor="#f6f6f6", edgecolor=GRID))
+    fig.text(left + 0.024, Y(y + 0.1), SNIPPETS[i], fontsize=7.2, va="top", family="DejaVu Sans Mono",
+             color=INK, linespacing=1.38)
+    y += box_h + 0.16
+    fig.text(left + 0.02, Y(y), "Coût estimé chez nous :", fontsize=9.5, va="top", color=INK2)
+    fig.text(left + 0.165, Y(y), cost, fontsize=9.5, va="top", weight="bold")
 
 # Bandeau : mon choix
-fig.patches.append(FancyBboxPatch((0.04, 0.02), 0.92, 0.135, boxstyle="round,pad=0,rounding_size=0.008",
+top, h = 9.25, 1.18
+fig.patches.append(FancyBboxPatch((0.04, Y(top + h)), 0.92, h / H, boxstyle="round,pad=0,rounding_size=0.008",
                                   transform=fig.transFigure, facecolor="#f4f4f4", edgecolor=GRID))
-fig.patches.append(FancyBboxPatch((0.04, 0.02), 0.006, 0.135, boxstyle="square,pad=0",
+fig.patches.append(FancyBboxPatch((0.04, Y(top + h)), 0.006, h / H, boxstyle="square,pad=0",
                                   transform=fig.transFigure, color=AQUA))
-fig.text(0.06, 0.127, "Mon choix pour la Random Forest : Optuna", fontsize=12.5, weight="bold")
-fig.text(0.06, 0.099, "Un essai coûte ≈ 2 min 30 (forêt de 300 arbres, 4 découpages TimeSeriesSplit)  →  "
+fig.text(0.06, Y(top + 0.3), "Mon choix pour la Random Forest : Optuna", fontsize=12.5, weight="bold")
+fig.text(0.06, Y(top + 0.56), "Un essai coûte ≈ 2 min 30 (forêt de 300 arbres, 4 découpages TimeSeriesSplit)  →  "
          "chaque essai doit profiter des précédents.", fontsize=9.8)
-fig.text(0.06, 0.073, "Les 1ers découpages sont les moins chers  →  l'élagage coupe tôt.     La forêt occupe déjà "
+fig.text(0.06, Y(top + 0.79), "Les 1ers découpages sont les moins chers  →  l'élagage coupe tôt.     La forêt occupe déjà "
          "les 8 cœurs  →  le séquentiel ne coûte rien.", fontsize=9.8)
-fig.text(0.06, 0.047, "Seuil de décision (un seul paramètre, sans réentraînement)  →  une simple grille suffit.", fontsize=9.8)
+fig.text(0.06, Y(top + 1.02), "Seuil de décision (un seul paramètre, sans réentraînement)  →  une simple grille suffit.",
+         fontsize=9.8)
 
 OUT.parent.mkdir(parents=True, exist_ok=True)
 fig.savefig(OUT, facecolor="white")

@@ -4,7 +4,7 @@
 
 ![Fiche de révision : Grid Search, Randomized Search et Optuna](images/fiche_recherche_hyperparametres.png)
 
-*Fiche de révision. Les points montrent quelles combinaisons chaque méthode essaie, avec le même budget de 25 essais. Le paysage de score en fond est illustratif, pas mesuré. L'image se régénère avec `images/fiche_recherche_hyperparametres.py`.*
+*Fiche de révision. Les points montrent quelles combinaisons chaque méthode essaie, avec le même budget de 25 essais, et l'encadré dessous donne l'exemple de déclaration correspondant (les noms `modele__…` désignent l'étape `modele` du `Pipeline`). La grille dessinée est exactement celle de la déclaration. Le paysage de score en fond est illustratif, pas mesuré. L'image se régénère avec `images/fiche_recherche_hyperparametres.py`.*
 
 ## 1. Le problème à résoudre
 
